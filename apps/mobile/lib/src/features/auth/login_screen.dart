@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'auth_service.dart';
+import 'demo_mode.dart';
+import 'package:flutter/foundation.dart';
 class LoginScreen extends StatefulWidget { const LoginScreen({super.key}); @override State<LoginScreen> createState()=>_LoginScreenState(); }
 class _LoginScreenState extends State<LoginScreen> {
  final email=TextEditingController(),password=TextEditingController(); bool busy=false; String? error;
@@ -18,4 +20,5 @@ class _LoginScreenState extends State<LoginScreen> {
  SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:login,child:Text(busy?'Please wait…':'Continue'))),
  const SizedBox(height:12),OutlinedButton.icon(onPressed:busy?null:google,icon:const Icon(Icons.g_mobiledata_rounded,size:28),label:const Text('Continue with Google')),
  TextButton(onPressed:()=>context.go('/signup'),child:const Text('Create an account')),
+ if(kDebugMode) OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const DemoModeApp())),icon:const Icon(Icons.science_outlined),label:const Text('Try local demo account')),
 ]))))));
