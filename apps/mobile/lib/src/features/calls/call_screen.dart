@@ -6,9 +6,11 @@ import 'call_signaling_repository.dart';
 import 'webrtc_call_client.dart';
 
 class CallScreen extends StatefulWidget {
-  final String recipientUid,recipientName;
+  final String? recipientUid,callId;
+  final String recipientName;
+  final Map<String,dynamic>? offer;
   final bool video;
-  const CallScreen({super.key,required this.recipientUid,required this.recipientName,this.video=false});
+  const CallScreen({super.key,this.recipientUid,this.callId,this.offer,required this.recipientName,this.video=false});
   @override State<CallScreen> createState()=>_CallScreenState();
 }
 class _CallScreenState extends State<CallScreen>{
@@ -18,7 +20,7 @@ class _CallScreenState extends State<CallScreen>{
  String? _error;
  @override void initState(){super.initState();_client=WebRtcCallClient();_session=CallSessionController(signaling:CallSignalingRepository(),client:_client);_begin();}
  Future<void> _begin()async{
-  try{await _session.start(recipientUid:widget.recipientUid,video:widget.video);if(mounted)setState(()=>_ready=true);}
+  try{if(widget.callId!=null&&widget.offer!=null){await _session.accept(id:widget.callId!,offer:widget.offer!,video:widget.video);}else if(widget.recipientUid!=null){await _session.start(recipientUid:widget.recipientUid!,video:widget.video);}else{throw StateError('Call target missing');}if(mounted)setState(()=>_ready=true);}
   catch(_){if(mounted)setState(()=>_error='Call start nahi ho saki. Permissions aur network check karein.');}
  }
  @override void dispose(){_session.dispose();super.dispose();}
