@@ -108,6 +108,9 @@ class GroupRepository {
       if (!isSelfRemoval && !_isAdmin(data, actor)) {
         throw StateError('Only group admins can remove other members.');
       }
+      if (isSelfRemoval && _isAdmin(data, actor)) {
+        throw StateError('Transfer admin rights before leaving the group.');
+      }
       if (target == data['createdBy'] && members.length > 1) {
         throw StateError('Transfer group ownership before removing its creator.');
       }
