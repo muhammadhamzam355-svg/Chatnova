@@ -529,3 +529,31 @@ Follow this order and keep changes reviewable.
 
 **Last reviewed:** 2026-12-19  
 **Document status:** Initial engineering handoff based on repository structure and source inspected on this date. Review it after architectural, API, schema or deployment changes.
+
+
+## 12. Current mobile implementation status (2026-12-19)
+
+### Authentication and visual direction
+- The intended authentication flow is email/password and Google sign-in. Phone-number and SMS OTP login are not part of the product requirement.
+- Email verification and password-reset email are retained for password accounts.
+- Login and account-creation screens use the ChatNova blue/violet visual system.
+- The welcome flow includes a three-slide onboarding experience and remembers completion locally.
+- Firebase project configuration, Google provider enablement and Android OAuth fingerprints must still be supplied by the project owner.
+
+### Main app and preferences
+- Main navigation: Chats, Updates, Communities, Calls and Profile.
+- Existing Firestore-backed repositories remain the data source for conversations, stories, communities, channels and call signaling.
+- A local Settings screen now exposes appearance, language selection, notification preferences, auto-download preferences and data-saver preference.
+- These local preference switches currently save to SharedPreferences. They do not by themselves alter FCM delivery, media download scheduling or network transport until those features are wired to the respective services.
+- Privacy preferences are stored through PrivacyRepository. Device notification registration is handled separately by DeviceRegistration.
+
+### Android build and release
+- CI builds a debug APK and architecture-split release APKs (arm64-v8a, armeabi-v7a, x86_64) with release code/resource shrinking enabled.
+- CI release artifacts use the debug signing configuration solely to make test installs possible. They are not Play Store-ready production signatures. A private release keystore and protected CI secrets are required for publishing.
+- APK size is only known after a successful build; compare each split APK artifact rather than the universal debug APK.
+- The workflow uses the Gradle wrapper selected by the Android project, not a separately forced Gradle version.
+
+### Remaining verification
+- Run final format, analyzer, unit/widget tests, debug build and split release builds after implementation changes.
+- Install and test on real Android devices: sign-up, email verification, login/reset, chat, attachment transfer, notifications, social features and calls across Wi-Fi and mobile networks.
+- Confirm Firestore rules/indexes and server environment variables before enabling production data flows.
