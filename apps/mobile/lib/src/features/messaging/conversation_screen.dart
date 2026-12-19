@@ -208,14 +208,13 @@ class _ConversationScreenState extends State<ConversationScreen> {
     }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Upload failed. API URL aur storage setup check karein.')));}
     finally{if(mounted)setState(()=>_uploading=false);}
   }
-  }
 }
 class _Attachment extends StatelessWidget {
- final IconData icon;final String label;
- const _Attachment({required this.icon,required this.label});
- @override Widget build(BuildContext context)=>SizedBox(width:82,child:Column(children:[
+ final IconData icon;final String label;final VoidCallback? onTap;
+ const _Attachment({required this.icon,required this.label,this.onTap});
+ @override Widget build(BuildContext context)=>SizedBox(width:82,child:InkWell(onTap:onTap,child:Column(children:[
   Container(width:54,height:54,decoration:BoxDecoration(color:AppTheme.brand.withValues(alpha:.1),borderRadius:BorderRadius.circular(18)),child:Icon(icon,color:AppTheme.brand)),
   const SizedBox(height:6),Text(label,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w600))
- ])));
+ ]))));
 }
 class _LocalMessage { final String text,time;final bool mine;const _LocalMessage(this.text,this.mine,this.time); }
