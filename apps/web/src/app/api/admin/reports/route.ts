@@ -3,6 +3,7 @@ import { adminDb, verifyBearer } from '@/lib/firebase-admin';
 export const runtime = 'nodejs';
 async function authorize(request:Request) {
   const token = await verifyBearer(request);
+  if (token.email_verified !== true) throw new Error('UNAUTHENTICATED');
   const admins = (process.env.ADMIN_UIDS ?? '').split(',').map(v=>v.trim()).filter(Boolean);
   if (token.admin !== true && !admins.includes(token.uid)) throw new Error('FORBIDDEN');
   return token;
