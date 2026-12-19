@@ -1,18 +1,33 @@
 # ChatNova Mobile
 
-Flutter Android-first client. Current source includes the premium five-tab UI, local conversation preview, Firebase-backed direct-chat repository, social repository primitives, call signaling data access, and device-token registration.
+Android-first Flutter client with a custom blue/purple interface and five primary destinations: Chats, Updates, Communities, Calls and Profile.
 
-## Environment setup
-1. Install the Flutter SDK compatible with the package constraints.
-2. Configure a Firebase project for Android and generate platform options using FlutterFire CLI.
-3. Enable the required Firebase products and deploy the Firestore rules.
-4. Configure Google OAuth credentials and Android SHA fingerprints when enabling Google sign-in.
-5. Supply storage credentials only to a trusted server-side signing endpoint; never put Backblaze B2 master keys in this app.
+## Implemented client modules
+- Firebase email/password and Google sign-in UI flows, email verification and unique username setup.
+- Public profile search separated from private account documents.
+- Firestore-backed direct conversations, group creation, live message streams, text sending, edit/delete repository methods, read receipt repository methods and typing state primitives.
+- Gallery/camera/document/audio file selection with authenticated B2 presigned uploads.
+- Stories and community create/join flows.
+- Privacy settings, block/report repository methods and per-user pinned/archive preferences.
+- Firebase Messaging device registration service.
+- WebRTC audio/video peer client, Firestore signaling and call screen. STUN is configured as a basic default.
 
-## Important implementation boundaries
-- Conversation screen preview currently uses local in-memory sample messages; connect it to ChatRepository before treating it as live messaging.
-- Call signaling repository stores signaling documents only. It is not a complete WebRTC media engine and requires a WebRTC client, permissions, and ICE/TURN infrastructure.
-- Device token registration requires firebase_messaging to be included and configured in the package before use.
-- Story and community repository methods require matching Firestore rules and indexes before production use.
-- Firebase Auth setup and Flutter/web analyzers are intentionally deferred as requested.
-- Media library / in-app file library features are intentionally excluded for now.
+## Setup
+1. Install Flutter stable and Android Studio / Android SDK.
+2. Run `flutter create --platforms=android --project-name chatnova .` from this directory if your local Flutter installation needs the Gradle wrapper and generated Android project metadata. Preserve the ChatNova Android manifest, app Gradle file and Kotlin activity.
+3. Create a Firebase project, add Android app ID `com.chatnova.app`, download `google-services.json` to `android/app/`, enable Email/Password and Google providers, Firestore and Cloud Messaging.
+4. Run FlutterFire CLI configuration and use its generated Firebase options in the app bootstrap before running.
+5. Deploy `../../firebase/firestore.rules` and `../../firebase/firestore.indexes.json` using Firebase CLI.
+6. Deploy `apps/web` to Vercel and configure its server-only environment variables from `.env.example`.
+7. Pass the deployed API base URL at build time: `--dart-define=CHATNOVA_API_BASE_URL=https://YOUR-PROJECT.vercel.app`.
+8. Configure Backblaze B2 bucket CORS to permit the app origin and signed PUT requests.
+
+## Important deployment boundaries
+- Firebase Auth / OAuth configuration is environment-specific and intentionally not verified in this coding pass.
+- Flutter analyzer, web analyzer and real device tests were intentionally not run at the user's request.
+- WebRTC currently uses STUN as a fallback. Reliable calling across restrictive mobile networks requires a properly secured TURN service and short-lived TURN credentials; signaling alone does not guarantee media connectivity.
+- Upload endpoint signs a maximum declared size but actual object byte size needs server-side verification for a hardened production deployment.
+- Private media downloads are authorized against conversation membership and use short-lived signed URLs.
+- The current UI includes some preview-only call/profile decoration. Voice/video, direct messages and file transfer require real Firebase and B2 environment setup.
+- No library / media library feature is included.
+- Never put Firebase Admin credentials or B2 application keys in Flutter, the web browser, or Git.
