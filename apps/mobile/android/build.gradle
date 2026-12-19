@@ -1,7 +1,22 @@
 allprojects {
     repositories { google(); mavenCentral() }
 }
+
 rootProject.buildDir = "../build"
-subprojects { project.buildDir = "${rootProject.buildDir}/${project.name}" }
-subprojects { project.evaluationDependsOn(":app") }
+
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+    project.evaluationDependsOn(":app")
+
+    // Flutter plugins are separate Android library projects. Setting compileSdk
+    // only in :app does not change their SDK level. Keep every Android library
+    // on the same API level required by current AndroidX/Flutter dependencies.
+    project.plugins.withId("com.android.library") {
+        def androidExtension = project.extensions.findByName("android")
+        if (androidExtension != null) {
+            androidExtension.compileSdk = 36
+        }
+    }
+}
+
 tasks.register("clean", Delete) { delete rootProject.buildDir }
