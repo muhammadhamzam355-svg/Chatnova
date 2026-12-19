@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'features/auth/auth_gate.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/signup_screen.dart';
+import 'features/auth/email_verification_screen.dart';
 import 'features/profile/username_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/home/home_screen.dart';
@@ -12,6 +13,7 @@ final router = GoRouter(initialLocation: '/', routes: [
   GoRoute(path: '/', builder: (_, __) => const AuthGate()),
   GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
   GoRoute(path: '/signup', builder: (_, __) => const SignupScreen()),
+  GoRoute(path: '/verify-email', builder: (_, __) => const EmailVerificationScreen()),
   GoRoute(path: '/username', builder: (_, __) => const UsernameScreen()),
   GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
   GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
@@ -21,8 +23,11 @@ class ChatNovaApp extends StatelessWidget {
   const ChatNovaApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp.router(
-    title: 'ChatNova', debugShowCheckedModeBanner: false,
-    theme: AppTheme.light, darkTheme: AppTheme.dark,
-    themeMode: ThemeMode.system, routerConfig: router,
+    title: 'ChatNova',
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
+    themeMode: ThemeMode.system,
+    routerConfig: router,
   );
 }
