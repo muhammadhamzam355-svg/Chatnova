@@ -30,7 +30,10 @@ class WebRtcCallClient {
     for (final track in _localStream!.getTracks()) {
       await _peer!.addTrack(track, _localStream!);
     }
-    _peer!.onIceCandidate = (candidate) { onIceCandidate?.call(candidate); };
+    _peer!.onIceCandidate = (candidate) {
+      final callback = onIceCandidate;
+      if (callback != null) callback(candidate).catchError((_) {});
+    };
     _peer!.onTrack = (event) {
       if (event.streams.isNotEmpty) remoteRenderer.srcObject = event.streams.first;
     };
