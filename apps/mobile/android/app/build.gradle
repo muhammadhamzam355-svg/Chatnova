@@ -2,7 +2,6 @@ plugins {
     id "com.android.application"
     id "kotlin-android"
     id "dev.flutter.flutter-gradle-plugin"
-    id "com.google.gms.google-services"
 }
 android {
     namespace "com.chatnova.app"
@@ -20,3 +19,9 @@ android {
     }
 }
 flutter { source "../.." }
+
+// Firebase configuration is supplied only for configured builds. This keeps
+// CI and UI-preview builds compilable before the owner's Firebase project exists.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
