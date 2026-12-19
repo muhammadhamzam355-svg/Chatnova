@@ -7,6 +7,8 @@ import '../messaging/chat_repository.dart';
 import '../messaging/people_search_screen.dart';
 import '../profile/profile_screen.dart';
 import '../profile/privacy_settings_screen.dart';
+import '../calls/call_signaling_repository.dart';
+import '../calls/call_screen.dart';
 
 const _people = <_Person>[
   _Person('Ayesha Khan', 'Typing...', '2:14 PM', 'AK', Color(0xFFF1A4B7), 2, true),
@@ -244,13 +246,57 @@ class _CommunitiesPage extends StatelessWidget {
 class _CallsPage extends StatelessWidget {
   const _CallsPage();
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
-    const _SectionHeading('Recent calls', trailing: 'View all'),
-    const SizedBox(height: 12),
-    const _CallTile(name: 'Ayesha Khan', detail: 'Incoming · Today, 2:10 PM', initials: 'AK', color: Color(0xFFE89BAF), video: true),
-    const _CallTile(name: 'Ali Raza', detail: 'Outgoing · Yesterday', initials: 'AR', color: Color(0xFF3288D9), video: false),
-    const _CallTile(name: 'Friends Group', detail: 'Group call · Monday', initials: 'FG', color: Color(0xFF42A98C), video: true),
-  ]);
+  Widget build(BuildContext context) => StreamBuilder(
+    stream: CallSignalingRepository().watchIncoming(),
+    builder: (context, incoming) {
+      final calls = incoming.data?.docs ?? [];
+      return ListView(padding: const EdgeInsets.all(18), children: [
+        const _SectionHeading('Incoming calls'),
+        const SizedBox(height: 10),
+        if (incoming.hasError) const Text('Calls load nahi ho sakin.'),
+        if (calls.isEmpty && !incoming.hasError) const Text('No incoming calls right now.', style: TextStyle(color: AppTheme.muted)),
+        ...calls.map((doc) {
+          final data = doc.data();
+          final caller = data['callerId'] as String? ?? '';
+          final video = data['kind'] == 'video';
+          return ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.call_received_rounded)),
+            title: Text('Incoming ${video ? 'video' : 'voice'} call'),
+            subtitle: Text(caller),
+            trailing: FilledButton(onPressed: () {
+              final offer = data['offer'];
+              if (offer is Map) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+                CallScreen(callId: doc.id, offer: Map<String,dynamic>.from(offer), recipientName: caller, video: video)));
+            }, child: const Text('Answer')),
+          );
+        }),
+        const SizedBox(height: 22),
+        const _SectionHeading('Recent calls'),
+        const SizedBox(height: 10),
+        StreamBuilder(
+          stream: CallSignalingRepository().watchRecentCalls(),
+          builder: (context, recent) {
+            if (recent.hasError) return const Text('Call history load nahi ho saki.');
+            if (!recent.hasData) return const Center(child: CircularProgressIndicator());
+            final docs = recent.data!.docs;
+            if (docs.isEmpty) return const Text('No recent calls.', style: TextStyle(color: AppTheme.muted));
+            return Column(children: docs.map((doc) {
+              final data = doc.data();
+              final uid = FirebaseAuth.instance.currentUser?.uid;
+              final other = (data['participants'] as List<dynamic>? ?? []).whereType<String>().firstWhere((id) => id != uid, orElse: () => '');
+              final video = data['kind'] == 'video';
+              return ListTile(
+                leading: CircleAvatar(backgroundColor: AppTheme.brand.withValues(alpha:.12), child: Icon(video?Icons.videocam_outlined:Icons.call_outlined,color:AppTheme.brand)),
+                title: Text(other.isEmpty?'ChatNova call':other,style:const TextStyle(fontWeight:FontWeight.w700)),
+                subtitle: Text('${data['status'] ?? 'call'} · ${data['kind'] ?? 'voice'}'),
+                trailing: Icon(data['callerId']==uid?Icons.call_made:Icons.call_received,color:AppTheme.brand),
+              );
+            }).toList());
+          },
+        ),
+      ]);
+    },
+  );
 }
 
 class _ProfilePage extends StatelessWidget {
