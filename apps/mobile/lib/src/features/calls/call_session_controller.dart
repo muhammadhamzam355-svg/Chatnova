@@ -149,13 +149,17 @@ class CallSessionController {
       case RTCIceConnectionState.RTCIceConnectionStateConnected:
       case RTCIceConnectionState.RTCIceConnectionStateCompleted:
         _setPhase(CallConnectionPhase.connected);
+        break;
       case RTCIceConnectionState.RTCIceConnectionStateDisconnected:
         _setPhase(CallConnectionPhase.reconnecting);
+        break;
       case RTCIceConnectionState.RTCIceConnectionStateFailed:
         _setPhase(CallConnectionPhase.failed);
         unawaited(_endWithStatus('failed'));
+        break;
       case RTCIceConnectionState.RTCIceConnectionStateClosed:
         _setPhase(CallConnectionPhase.ended);
+        break;
       default:
         break;
     }
