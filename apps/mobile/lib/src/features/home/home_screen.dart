@@ -143,7 +143,7 @@ class _LiveConversationTile extends StatelessWidget {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     final other = members.firstWhere((value) => value != uid, orElse: () => '');
     return FutureBuilder(
-      future: other.isEmpty ? null : FirebaseFirestore.instance.collection('users').doc(other).get(),
+      future: other.isEmpty ? null : FirebaseFirestore.instance.collection('publicProfiles').doc(other).get(),
       builder: (context, snapshot) {
         final user = snapshot.data?.data() ?? const <String, dynamic>{};
         final name = (data['title'] as String?) ?? (user['displayName'] as String?) ?? (user['username'] as String?) ?? 'ChatNova conversation';
