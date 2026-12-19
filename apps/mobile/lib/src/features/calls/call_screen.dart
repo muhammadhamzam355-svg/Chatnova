@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
@@ -68,12 +70,12 @@ class _CallScreenState extends State<CallScreen> with WidgetsBindingObserver {
         state == AppLifecycleState.hidden) {
       if (_camera) {
         _cameraPausedForLifecycle = true;
-        _client.setCameraEnabled(false);
+        unawaited(_client.setCameraEnabled(false));
       }
     } else if (state == AppLifecycleState.resumed &&
         _cameraPausedForLifecycle) {
       _cameraPausedForLifecycle = false;
-      if (_camera) _client.setCameraEnabled(true);
+      if (_camera) unawaited(_client.setCameraEnabled(true));
     }
   }
 
