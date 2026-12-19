@@ -12,11 +12,6 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: brightness == Brightness.light
           ? const Color(0xFFF7F8FC) : const Color(0xFF101116),
       appBarTheme: const AppBarTheme(centerTitle: false, scrolledUnderElevation: 0),
-      cardTheme: CardTheme(
-        elevation: 0,
-        color: brightness == Brightness.light ? Colors.white : const Color(0xFF1A1B23),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         border: OutlineInputBorder(
