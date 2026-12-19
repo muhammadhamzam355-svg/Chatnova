@@ -25,7 +25,7 @@ class SocialRepository {
       'id': ref.id, 'ownerId': _uid, 'kind': 'text', 'text': value,
       'createdAt': FieldValue.serverTimestamp(),
       'expiresAt': Timestamp.fromDate(DateTime.now().add(lifetime)),
-      'audience': 'contacts', 'viewCount': 0,
+      'audience': 'everyone', 'viewCount': 0,
     });
     return ref.id;
   }
