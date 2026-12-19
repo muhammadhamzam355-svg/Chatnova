@@ -12,7 +12,7 @@ ChatNova is an Android-first messaging and social app with a companion Next.js w
 ## Feature implementation map
 - **Phase 1 — Foundation:** Flutter app, branding, light/dark themes, auth UI/service layer, email verification, username reservation and profile screens.
 - **Phase 2 — Messaging:** Firestore direct chats, group creation, live conversation stream, message send/edit/delete repositories, read receipt/typing primitives and attachment upload/download services.
-- **Phase 3 — Social:** text stories, community create/join, public username search, privacy settings, block/report primitives and moderation queue API.
+- **Phase 3 — Social:** text stories, community and channel create/follow, public username search, privacy settings, block/report primitives and moderation queue API.
 - **Phase 4 — Advanced:** WebRTC peer client, Firestore call signaling, call screen, incoming call list, call history query, per-user pin/archive preferences and device registration.
 - **Phase 5 — Admin/release:** Next.js admin moderation surface, protected report APIs, authenticated B2 presigned upload/download routes, security rules, indexes and Android platform scaffold.
 
