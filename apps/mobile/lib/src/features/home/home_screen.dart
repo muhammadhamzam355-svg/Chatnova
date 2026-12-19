@@ -385,16 +385,26 @@ class _Avatar extends StatelessWidget {
   final String initials;
   final Color color;
   final double size;
-  final bool online;
-  const _Avatar({required this.initials, required this.color, this.size = 44, this.online = false});
+  const _Avatar({required this.initials, required this.color, this.size = 44});
+
   @override
-  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
-    Container(width: size, height: size, alignment: Alignment.center,
-      decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(size * .34)),
-      child: Text(initials, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: size * .28))),
-    if (online) Positioned(right: -1, bottom: -1, child: Container(width: 13, height: 13,
-      decoration: BoxDecoration(color: const Color(0xFF20B77A), shape: BoxShape.circle, border: Border.all(color: Theme.of(context).scaffoldBackgroundColor, width: 2)))),
-  ]);
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: .15),
+      borderRadius: BorderRadius.circular(size * .34),
+    ),
+    child: Text(
+      initials,
+      style: TextStyle(
+        color: color,
+        fontWeight: FontWeight.w900,
+        fontSize: size * .28,
+      ),
+    ),
+  );
 }
 
 class _SectionHeading extends StatelessWidget {
