@@ -8,13 +8,15 @@ subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
     project.evaluationDependsOn(":app")
 
-    // Flutter plugins are separate Android library projects. Setting compileSdk
-    // only in :app does not change their SDK level. Keep every Android library
-    // on the same API level required by current AndroidX/Flutter dependencies.
+    // Flutter plugins are separate Android library projects. Their own build
+    // scripts may set an older compileSdk after the Android plugin is applied,
+    // so enforce the shared SDK level after each library project is evaluated.
     project.plugins.withId("com.android.library") {
-        def androidExtension = project.extensions.findByName("android")
-        if (androidExtension != null) {
-            androidExtension.compileSdk = 36
+        project.afterEvaluate {
+            def androidExtension = project.extensions.findByName("android")
+            if (androidExtension != null) {
+                androidExtension.compileSdk = 36
+            }
         }
     }
 }
