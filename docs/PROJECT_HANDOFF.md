@@ -259,7 +259,13 @@ Do not copy the placeholder secret or public IP literally. Keep the relay port r
 
 **Upgrade path if funding becomes available:** deploy Coturn or select a suitable managed TURN service, issue short-lived credentials from an authenticated backend endpoint, inject those ICE servers into the existing WebRTC client, and test relay connectivity. Section 3.8 describes the Coturn option. Any hosted TURN service, bandwidth, quota or overage must be reviewed for cost before enabling it.
 
-**Status:** This is the selected no-paid-hosting design for initial 1-to-1 calling. It is not evidence that every call path is already implemented or tested. Verify the current source, add/complete the required call UX and lifecycle handling, and run real-device network tests before calling it release-ready.
+**Implementation update (2026-12-19):** The zero-budget calling upgrade is being implemented on a feature branch. The current code changes include:
+- `WebRtcCallClient`: remote ICE candidates received before the remote SDP are queued and flushed after the session description is applied; ICE state and remote-stream callbacks are exposed; microphone/camera toggles, speaker routing, camera switching and media-track cleanup are supported.
+- `CallSessionController`: caller and callee observe call status, the caller applies the answer once, remote terminal states clean up the session, unanswered outgoing calls expire as missed after 45 seconds, and temporary ICE disconnections receive a 12-second recovery grace period before being marked failed.
+- `CallScreen`: connection/ringing/reconnecting status, speaker/earpiece control, camera flip, mute and camera controls, remote hang-up feedback, and camera pause/resume when the app backgrounds.
+- Android library `compileSdk` is now configured through the Android Components DSL finalization hook rather than `afterEvaluate`, which was too late for Firebase/Flutter plugin configuration.
+
+**Verification status:** These are source changes only at this stage. They have not yet passed Flutter format/analyzer/tests/APK CI, and no two-device or separate-network call test has been completed. STUN-only connectivity remains best-effort; there is no automatic guarantee or TURN fallback. Do not mark calling release-ready until the feature branch CI passes and real Android device tests cover same-Wi-Fi and cross-network calls.
 
 ## 4. How the website works
 
