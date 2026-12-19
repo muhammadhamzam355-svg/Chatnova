@@ -87,7 +87,6 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     child: Text('MESSAGES', style: TextStyle(color: AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w800))));
                   final message = messages[index - 1];
                   final mine = message.senderId == uid;
-                  if (!mine && message.id.isNotEmpty) _repository.markRead(widget.conversationId!, message.id).catchError((_) {});
                   return _bubble(message.deleted ? 'This message was deleted' : message.text, mine,
                     message.createdAt.millisecondsSinceEpoch == 0 ? '' : TimeOfDay.fromDateTime(message.createdAt).format(context),
                     edited: message.edited, deleted: message.deleted);
