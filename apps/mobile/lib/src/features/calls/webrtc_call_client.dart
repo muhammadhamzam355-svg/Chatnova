@@ -11,6 +11,7 @@ class WebRtcCallClient {
   final localRenderer = RTCVideoRenderer();
   final remoteRenderer = RTCVideoRenderer();
   bool _initialized = false;
+  Future<void> Function(RTCIceCandidate candidate)? onIceCandidate;
 
   Future<void> initialize({required bool video}) async {
     if (_initialized) return;
@@ -29,6 +30,7 @@ class WebRtcCallClient {
     for (final track in _localStream!.getTracks()) {
       await _peer!.addTrack(track, _localStream!);
     }
+    _peer!.onIceCandidate = (candidate) { onIceCandidate?.call(candidate); };
     _peer!.onTrack = (event) {
       if (event.streams.isNotEmpty) remoteRenderer.srcObject = event.streams.first;
     };
