@@ -6,6 +6,7 @@ export const runtime='nodejs';
 export async function POST(request:Request){
  try{
   const token=await verifyBearer(request);
+  if(token.email_verified!==true)return NextResponse.json({error:'Verified account required'},{status:403});
   const body=await request.json() as {conversationId?:string;messageId?:string};
   if(!body.conversationId||!body.messageId)return NextResponse.json({error:'Missing message reference'},{status:400});
   const db=adminDb(),conversationRef=db.collection('conversations').doc(body.conversationId);
