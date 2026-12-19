@@ -9,7 +9,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if signedIn();
+      allow read: if owner(uid);
       allow create: if owner(uid) && verified()
         && request.resource.data.keys().hasOnly(['uid','username','email','displayName','photoUrl','bio','createdAt'])
         && request.resource.data.uid == uid
@@ -22,6 +22,18 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoUrl','bio','updatedAt'])
         && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 40
         && request.resource.data.bio is string && request.resource.data.bio.size() <= 160;
+      allow delete: if false;
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow create: if owner(uid) && verified()
+        && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly(['uid','username','displayName','photoUrl','bio','createdAt']);
+      allow update: if owner(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoUrl','bio','updatedAt']);
       allow delete: if false;
     }
 
@@ -44,9 +56,12 @@ service cloud.firestore {
         && request.auth.uid in request.resource.data.memberIds
         && request.resource.data.type in ['direct','group','community'];
       allow update: if isMember(conversationId)
-        && request.resource.data.memberIds == resource.data.memberIds
         && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage','lastMessageAt','updatedAt','lastSenderId','typing']);
+        && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage','lastMessageAt','updatedAt','lastSenderId','typing'])
+          || (('adminIds' in resource.data) && request.auth.uid in resource.data.adminIds
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','adminIds','title','updatedAt']))
+        );
       allow delete: if false;
 
       match /messages/{messageId} {
@@ -119,6 +134,17 @@ service cloud.firestore {
           && request.resource.data.senderId == request.auth.uid;
         allow update, delete: if false;
       }
+    }
+
+    match /users/{uid}/settings/{settingId} {
+      allow read, create, update, delete: if owner(uid) && settingId == 'privacy';
+    }
+
+    match /users/{uid}/pinnedChats/{conversationId} {
+      allow read, create, update, delete: if owner(uid);
+    }
+    match /users/{uid}/archivedChats/{conversationId} {
+      allow read, create, update, delete: if owner(uid);
     }
 
     match /users/{uid}/devices/{tokenId} {
