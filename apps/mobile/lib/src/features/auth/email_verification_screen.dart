@@ -55,6 +55,6 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
           }, child: const Text('Sign out')),
         ],
       )),
-    )),
+    ))),
   );
 }
