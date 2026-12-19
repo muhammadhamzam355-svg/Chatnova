@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import '../../theme/app_theme.dart';
@@ -8,6 +9,7 @@ import 'chat_message.dart';
 import 'chat_repository.dart';
 import 'media_upload_service.dart';
 import 'chat_actions.dart';
+import 'media_download_service.dart';
 import '../calls/call_screen.dart';
 
 class ConversationScreen extends StatefulWidget {
@@ -94,6 +96,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     child: Text('MESSAGES', style: TextStyle(color: AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w800))));
                   final message = messages[index - 1];
                   final mine = message.senderId == uid;
+                  if (!message.deleted && message.kind != MessageKind.text) {
+                    return _mediaBubble(message, mine);
+                  }
                   return _bubble(message.deleted ? 'This message was deleted' : message.text, mine,
                     message.createdAt.millisecondsSinceEpoch == 0 ? '' : TimeOfDay.fromDateTime(message.createdAt).format(context),
                     edited: message.edited, deleted: message.deleted);
@@ -120,6 +125,25 @@ class _ConversationScreenState extends State<ConversationScreen> {
     const Center(child:Padding(padding:EdgeInsets.only(bottom:18),child:Text('PREVIEW MODE',style:TextStyle(color:AppTheme.muted,fontSize:10,fontWeight:FontWeight.w800)))),
     ..._preview.map((m)=>_bubble(m.text,m.mine,m.time)),
   ]);
+  Widget _mediaBubble(ChatMessage message,bool mine) {
+    const apiBase=String.fromEnvironment('CHATNOVA_API_BASE_URL');
+    final url=message.mediaUrl;
+    final future=url!=null?Future<String>.value(url):apiBase.isEmpty?Future<String>.error(StateError('Media API is not configured.')):MediaDownloadService(apiBaseUrl:apiBase).getDownloadUrl(conversationId:message.conversationId,messageId:message.id);
+    return Align(alignment:mine?Alignment.centerRight:Alignment.centerLeft,child:Container(
+      constraints:const BoxConstraints(maxWidth:270),margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(10),
+      decoration:BoxDecoration(color:mine?AppTheme.brand:Theme.of(context).colorScheme.surface,borderRadius:BorderRadius.circular(16)),
+      child:FutureBuilder<String>(future:future,builder:(context,snapshot){
+        if(snapshot.hasError)return const Row(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.attach_file),SizedBox(width:8),Text('Attachment unavailable')]);
+        if(!snapshot.hasData)return const SizedBox(width:140,height:70,child:Center(child:CircularProgressIndicator(strokeWidth:2)));
+        final mediaUrl=snapshot.data!;
+        if(message.kind==MessageKind.image)return ClipRRect(borderRadius:BorderRadius.circular(12),child:Image.network(mediaUrl,width:240,height:190,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Text('Image could not load')));
+        return TextButton.icon(onPressed:()=>launchUrl(Uri.parse(mediaUrl),mode:LaunchMode.externalApplication),
+          icon:Icon(message.kind==MessageKind.video?Icons.play_circle_outline:message.kind==MessageKind.audio?Icons.audio_file:Icons.insert_drive_file,color:mine?Colors.white:AppTheme.brand),
+          label:Flexible(child:Text(message.text.isEmpty?'Open attachment':message.text,overflow:TextOverflow.ellipsis,style:TextStyle(color:mine?Colors.white:AppTheme.brand))));
+      }),
+    ));
+  }
+
   Widget _bubble(String text,bool mine,String time,{bool edited=false,bool deleted=false}) => Align(
     alignment:mine?Alignment.centerRight:Alignment.centerLeft,
     child:Container(constraints:const BoxConstraints(maxWidth:290),margin:const EdgeInsets.only(bottom:10),
