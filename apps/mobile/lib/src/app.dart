@@ -4,6 +4,7 @@ import 'features/auth/auth_gate.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/signup_screen.dart';
 import 'features/profile/username_screen.dart';
+import 'features/profile/profile_screen.dart';
 import 'features/home/home_screen.dart';
 import 'theme/app_theme.dart';
 
@@ -13,6 +14,7 @@ final router = GoRouter(initialLocation: '/', routes: [
   GoRoute(path: '/signup', builder: (_, __) => const SignupScreen()),
   GoRoute(path: '/username', builder: (_, __) => const UsernameScreen()),
   GoRoute(path: '/home', builder: (_, __) => const HomeScreen()),
+  GoRoute(path: '/profile', builder: (_, __) => const ProfileScreen()),
 ]);
 
 class ChatNovaApp extends StatelessWidget {
