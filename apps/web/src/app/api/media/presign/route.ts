@@ -10,6 +10,7 @@ const schema = z.object({ fileName:z.string().min(1).max(180), contentType:z.enu
 export async function POST(request:Request) {
   try {
     const user = await verifyBearer(request);
+    if (user.email_verified !== true) return NextResponse.json({error:'Verified account required'},{status:403});
     const parsed = schema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({error:'Invalid upload request',issues:parsed.error.flatten()},{status:400});
     const config = storageConfig();
