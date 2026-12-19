@@ -1,2 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
-void main(){test('ChatNova app label is available',(){expect('ChatNova'.isNotEmpty,isTrue);});}
+import 'package:chatnova/src/core/username_policy.dart';
+
+void main() {
+  group('UsernamePolicy', () {
+    test('accepts lowercase letters, numbers and underscores', () {
+      expect(UsernamePolicy.isValid('hamza_123'), isTrue);
+    });
+    test('normalizes leading @ and uppercase input', () {
+      expect(UsernamePolicy.normalize(' @Hamza_7 '), 'hamza_7');
+      expect(UsernamePolicy.isValid(' @Hamza_7 '), isTrue);
+    });
+    test('rejects names shorter than three characters', () {
+      expect(UsernamePolicy.isValid('ab'), isFalse);
+    });
+    test('rejects names longer than twenty characters', () {
+      expect(UsernamePolicy.isValid('a' * 21), isFalse);
+    });
+    test('rejects spaces and punctuation', () {
+      expect(UsernamePolicy.isValid('hamza khan'), isFalse);
+      expect(UsernamePolicy.isValid('hamza!'), isFalse);
+    });
+  });
+}
