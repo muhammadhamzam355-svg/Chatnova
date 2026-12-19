@@ -310,11 +310,34 @@ class _CallsPage extends StatelessWidget {
             leading: const CircleAvatar(child: Icon(Icons.call_received_rounded)),
             title: Text('Incoming ${video ? 'video' : 'voice'} call'),
             subtitle: Text(caller),
-            trailing: FilledButton(onPressed: data['offer'] is Map ? () {
-              final offer = data['offer'] as Map;
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-                CallScreen(callId: doc.id, offer: Map<String,dynamic>.from(offer), recipientName: caller, video: video)));
-            } : null, child: const Text('Answer')),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OutlinedButton(
+                  onPressed: () async {
+                    try {
+                      await CallSignalingRepository().endCall(doc.id, status: 'declined');
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Call decline nahi ho saki.')),
+                        );
+                      }
+                    }
+                  },
+                  child: const Text('Decline'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: data['offer'] is Map ? () {
+                    final offer = data['offer'] as Map;
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+                      CallScreen(callId: doc.id, offer: Map<String,dynamic>.from(offer), recipientName: caller, video: video)));
+                  } : null,
+                  child: const Text('Answer'),
+                ),
+              ],
+            ),
           );
         }),
         const SizedBox(height: 22),
