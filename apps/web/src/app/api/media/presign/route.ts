@@ -18,7 +18,7 @@ export async function POST(request:Request) {
     const key = `users/${user.uid}/uploads/${new Date().toISOString().slice(0,10)}/${randomUUID()}${suffix}`;
     const command = new PutObjectCommand({Bucket:config.bucket,Key:key,ContentType:parsed.data.contentType,ContentLength:parsed.data.size,Metadata:{owner:user.uid,declaredsize:String(parsed.data.size)}});
     const uploadUrl = await getSignedUrl(storageClient(),command,{expiresIn:300});
-    return NextResponse.json({uploadUrl,key,expiresIn:300,publicUrl:config.publicBaseUrl ? `${config.publicBaseUrl}/${key}` : null});
+    return NextResponse.json({uploadUrl,key,expiresIn:300});
   } catch(error) {
     const status = error instanceof Error && error.message === 'UNAUTHENTICATED' ? 401 : 500;
     return NextResponse.json({error:status===401?'Authentication required':'Unable to prepare upload'},{status});
