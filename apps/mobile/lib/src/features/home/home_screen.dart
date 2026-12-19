@@ -11,6 +11,7 @@ import '../profile/privacy_settings_screen.dart';
 import '../calls/call_signaling_repository.dart';
 import '../calls/call_screen.dart';
 import '../social/social_repository.dart';
+import '../social/channel_repository.dart';
 
 const _people = <_Person>[
   _Person('Ayesha Khan', 'Typing...', '2:14 PM', 'AK', Color(0xFFF1A4B7), 2, true),
@@ -275,6 +276,31 @@ class _CommunitiesPage extends StatelessWidget {
        final d=doc.data();final members=List<String>.from(d['memberIds']??const[]);final uid=FirebaseAuth.instance.currentUser?.uid;final joined=uid!=null&&members.contains(uid);
        return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.groups_rounded)),title:Text(d['name'] as String? ?? 'Community',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${members.length} members · ${d['description']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:TextButton(onPressed:joined?null:()async{try{await SocialRepository().joinCommunity(doc.id);}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Join nahi ho saka.')));}},child:Text(joined?'Joined':'Join'))));
       }),
+      const SizedBox(height:26),
+      const _ChannelSection(),
+    ]),
+  );
+}
+
+class _ChannelSection extends StatelessWidget {
+  const _ChannelSection();
+  @override Widget build(BuildContext context)=>StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+    stream:ChannelRepository().watchChannels(),
+    builder:(context,snapshot)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      const _SectionHeading('Channels',trailing:'Discover'),
+      if(snapshot.hasError)const Text('Channels load nahi ho sake.'),
+      if(!snapshot.hasData&&!snapshot.hasError)const Center(child:CircularProgressIndicator()),
+      ...?snapshot.data?.docs.map((doc){
+        final d=doc.data(),followers=List<String>.from(d['followerIds']??const[]),uid=FirebaseAuth.instance.currentUser?.uid;
+        final followed=uid!=null&&followers.contains(uid);
+        return ListTile(leading:const CircleAvatar(child:Icon(Icons.campaign_rounded)),title:Text(d['name'] as String? ?? 'Channel',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${followers.length} followers'),trailing:TextButton(onPressed:followed?null:()async{try{await ChannelRepository().follow(doc.id);}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Follow nahi ho saka.')));}},child:Text(followed?'Following':'Follow')));
+      }),
+      Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()async{
+        final name=TextEditingController(),description=TextEditingController();
+        final ok=await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(title:const Text('Create channel'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Channel name')),TextField(controller:description,decoration:const InputDecoration(labelText:'Description'))]),actions:[TextButton(onPressed:()=>Navigator.pop(dialog,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:const Text('Create'))]));
+        if(ok==true){try{await ChannelRepository().createChannel(name:name.text,description:description.text);}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Channel create nahi ho saka.')));}}
+        name.dispose();description.dispose();
+      },icon:const Icon(Icons.add),label:const Text('Create channel'))),
     ]),
   );
 }
