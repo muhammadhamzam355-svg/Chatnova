@@ -1,7 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../messaging/conversation_screen.dart';
+import '../messaging/chat_repository.dart';
+import '../messaging/people_search_screen.dart';
 
 const _people = <_Person>[
   _Person('Ayesha Khan', 'Typing...', '2:14 PM', 'AK', Color(0xFFF1A4B7), 2, true),
@@ -81,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Text('Start a conversation', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
         const SizedBox(height: 18),
-        _ActionTile(icon: Icons.person_add_alt_1_rounded, title: 'New contact', subtitle: 'Connect with someone new', onTap: () => Navigator.pop(context)),
+        _ActionTile(icon: Icons.person_add_alt_1_rounded, title: 'Find people', subtitle: 'Search by unique username', onTap: () { Navigator.pop(context); Navigator.of(this.context).push(MaterialPageRoute<void>(builder: (_) => const PeopleSearchScreen())); }),
         _ActionTile(icon: Icons.group_add_rounded, title: 'New group', subtitle: 'Chat with multiple people', onTap: () => Navigator.pop(context)),
       ])),
     ));
@@ -91,34 +94,73 @@ class _HomeScreenState extends State<HomeScreen> {
 class _ChatsPage extends StatelessWidget {
   final String query;
   const _ChatsPage({required this.query});
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 22), children: [
+    Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF2588F4), Color(0xFF6545E8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [BoxShadow(color: AppTheme.brand.withValues(alpha: .18), blurRadius: 22, offset: const Offset(0, 10))],
+      ),
+      child: Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Your people, one place.', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          Text('Connect • Chat • Share • Belong', style: TextStyle(color: Colors.white.withValues(alpha: .86), fontSize: 11)),
+        ])),
+        Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(16)),
+          child: const Icon(Icons.forum_rounded, color: Colors.white, size: 27)),
+      ]),
+    ),
+    const SizedBox(height: 22),
+    const _SectionHeading('Your conversations', trailing: 'Live'),
+    const SizedBox(height: 10),
+    StreamBuilder(
+      stream: ChatRepository().watchConversations(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const Padding(padding: EdgeInsets.all(20), child: Text('Chats load nahi ho sake.'));
+        if (!snapshot.hasData) return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()));
+        final docs = snapshot.data!.docs.where((doc) {
+          final data = doc.data();
+          return (data['lastMessage'] as String? ?? '').toLowerCase().contains(query.toLowerCase()) ||
+            doc.id.toLowerCase().contains(query.toLowerCase());
+        }).toList();
+        if (docs.isEmpty) return const Padding(padding: EdgeInsets.all(26), child: Center(child: Text('Abhi koi chat nahi. + se kisi ko username ke zariye dhoondein.')));
+        return Column(children: docs.map((doc) => _LiveConversationTile(data: doc.data(), id: doc.id)).toList());
+      },
+    ),
+  ]);
+}
 
+class _LiveConversationTile extends StatelessWidget {
+  final String id;
+  final Map<String, dynamic> data;
+  const _LiveConversationTile({required this.id, required this.data});
   @override
   Widget build(BuildContext context) {
-    final filtered = _people.where((p) => p.name.toLowerCase().contains(query.toLowerCase())).toList();
-    return ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 22), children: [
-      Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF2588F4), Color(0xFF6545E8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [BoxShadow(color: AppTheme.brand.withValues(alpha: .18), blurRadius: 22, offset: const Offset(0, 10))],
-        ),
-        child: Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Your people, one place.', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 5),
-            Text('Connect • Chat • Share • Belong', style: TextStyle(color: Colors.white.withValues(alpha: .86), fontSize: 11)),
-          ])),
-          Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(16)),
-            child: const Icon(Icons.forum_rounded, color: Colors.white, size: 27)),
-        ]),
-      ),
-      const SizedBox(height: 22),
-      const _SectionHeading('Recent chats', trailing: 'See all'),
-      const SizedBox(height: 10),
-      ...filtered.map((person) => _ChatTile(person: person)),
-      if (filtered.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No conversations found'))),
-    ]);
+    final members = List<String>.from(data['memberIds'] ?? const []);
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final other = members.firstWhere((value) => value != uid, orElse: () => '');
+    return FutureBuilder(
+      future: other.isEmpty ? null : FirebaseFirestore.instance.collection('users').doc(other).get(),
+      builder: (context, snapshot) {
+        final user = snapshot.data?.data() ?? const <String, dynamic>{};
+        final name = (data['title'] as String?) ?? (user['displayName'] as String?) ?? (user['username'] as String?) ?? 'ChatNova conversation';
+        final initial = name.isEmpty ? 'C' : name.substring(0, 1).toUpperCase();
+        final message = data['lastMessage'] as String? ?? 'Start a conversation';
+        return ListTile(
+          contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          leading: CircleAvatar(backgroundColor: AppTheme.brand.withValues(alpha: .12),
+            child: Text(initial, style: const TextStyle(color: AppTheme.brand, fontWeight: FontWeight.w800))),
+          title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          subtitle: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
+          trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+            ConversationScreen(name: name, initials: initial, color: AppTheme.brand, conversationId: id))),
+        );
+      },
+    );
   }
 }
 
