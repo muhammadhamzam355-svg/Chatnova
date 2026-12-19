@@ -15,7 +15,7 @@ subprojects {
         def androidComponents = project.extensions.findByName("androidComponents")
         if (androidComponents != null) {
             androidComponents.finalizeDsl { androidExtension ->
-                androidExtension.compileSdk = 36
+                androidExtension.compileSdk = 35
             }
         }
     }
