@@ -13,3 +13,10 @@ ios/Runner/GoogleService-Info.plist
 .env
 .env.*
 !.env.example
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
