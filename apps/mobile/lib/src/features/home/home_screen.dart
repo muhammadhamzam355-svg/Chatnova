@@ -336,11 +336,11 @@ class _CallsPage extends StatelessWidget {
             leading: const CircleAvatar(child: Icon(Icons.call_received_rounded)),
             title: Text('Incoming ${video ? 'video' : 'voice'} call'),
             subtitle: Text(caller),
-            trailing: FilledButton(onPressed: () {
-              final offer = data['offer'];
-              if (offer is Map) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+            trailing: FilledButton(onPressed: data['offer'] is Map ? () {
+              final offer = data['offer'] as Map;
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
                 CallScreen(callId: doc.id, offer: Map<String,dynamic>.from(offer), recipientName: caller, video: video)));
-            }, child: const Text('Answer')),
+            } : null, child: const Text('Answer')),
           );
         }),
         const SizedBox(height: 22),
