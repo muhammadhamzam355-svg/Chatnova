@@ -1,49 +1,350 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../theme/app_theme.dart';
+import '../messaging/conversation_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+const _people = <_Person>[
+  _Person('Ayesha Khan', 'Typing...', '2:14 PM', 'AK', Color(0xFFF1A4B7), 2, true),
+  _Person('Friends Group', 'Nice! 😂', '1:50 PM', 'FG', Color(0xFF39B99A), 24, false),
+  _Person('Tech Lovers', 'New update is amazing!', '1:32 PM', 'TL', Color(0xFF2877D8), 8, false),
+  _Person('Family ❤️', 'Okay beta 💕', '12:45 PM', 'FM', Color(0xFFD98B54), 0, false),
+  _Person('Ali Raza', 'Voice note', '12:20 PM', 'AR', Color(0xFF8D7BE8), 0, false),
+  _Person('Study Group', 'Great 👍', '11:50 AM', 'SG', Color(0xFF238D70), 3, false),
+];
+
+class _Person {
+  final String name, message, time, initials;
+  final Color color;
+  final int unread;
+  final bool typing;
+  const _Person(this.name, this.message, this.time, this.initials, this.color, this.unread, this.typing);
+}
+
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
-  @override Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-    final greeting = user?.displayName == null ? 'Welcome' : 'Welcome, ${user!.displayName!}';
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _tab = 0;
+  bool _searching = false;
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      _ChatsPage(query: _search.text),
+      const _UpdatesPage(),
+      const _CommunitiesPage(),
+      const _CallsPage(),
+      const _ProfilePage(),
+    ];
     return Scaffold(
-      appBar: AppBar(
-        title: Row(children: [
-          Container(width: 34, height: 34, decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary,
-            borderRadius: BorderRadius.circular(11)),
-            child: const Icon(Icons.forum_rounded, color: Colors.white, size: 19)),
-          const SizedBox(width: 10),
-          const Text('ChatNova', style: TextStyle(fontWeight: FontWeight.w800)),
-        ]),
+      appBar: _tab == 4 ? null : AppBar(
+        title: _searching
+            ? TextField(controller: _search, autofocus: true, onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(hintText: 'Search chats and people', border: InputBorder.none, filled: false))
+            : Text(const ['ChatNova', 'Updates', 'Communities', 'Calls', ''][_tab]),
         actions: [
-          IconButton(tooltip: 'Toggle theme', onPressed: () {
-            AppTheme.mode.value = Theme.of(context).brightness == Brightness.dark
-                ? ThemeMode.light : ThemeMode.dark;
-          }, icon: const Icon(Icons.contrast_rounded)),
-          IconButton(tooltip: 'Profile', onPressed: () => context.push('/profile'),
-            icon: const Icon(Icons.account_circle_outlined)),
+          if (_tab == 0) IconButton(onPressed: () => setState(() => _searching = !_searching),
+            icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded)),
+          if (_tab == 0) IconButton(onPressed: () => _showNewChat(context), icon: const Icon(Icons.add_comment_outlined)),
+          if (_tab == 1) IconButton(onPressed: () {}, icon: const Icon(Icons.camera_alt_outlined)),
+          if (_tab == 2) IconButton(onPressed: () {}, icon: const Icon(Icons.add_rounded)),
+          if (_tab == 3) IconButton(onPressed: () {}, icon: const Icon(Icons.tune_rounded)),
         ],
       ),
-      body: SafeArea(child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: Padding(padding: const EdgeInsets.all(24), child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(greeting, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Text(user?.email ?? ''),
-            const Expanded(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.forum_outlined, size: 66),
-              SizedBox(height: 14),
-              Text('Your chats start here', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-              SizedBox(height: 6),
-              Text('Messaging features are planned for Phase 2.', textAlign: TextAlign.center),
-            ]))),
-          ],
-        )),
-      ))),
+      body: IndexedStack(index: _tab, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (value) => setState(() { _tab = value; _searching = false; _search.clear(); }),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.chat_bubble_outline_rounded), selectedIcon: Icon(Icons.chat_bubble_rounded), label: 'Chats'),
+          NavigationDestination(icon: Icon(Icons.refresh_rounded), selectedIcon: Icon(Icons.refresh_rounded), label: 'Updates'),
+          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups_rounded), label: 'Communities'),
+          NavigationDestination(icon: Icon(Icons.call_outlined), selectedIcon: Icon(Icons.call_rounded), label: 'Calls'),
+          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+        ],
+      ),
     );
   }
+
+  void _showNewChat(BuildContext context) {
+    showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (context) => SafeArea(
+      child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('Start a conversation', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 18),
+        _ActionTile(icon: Icons.person_add_alt_1_rounded, title: 'New contact', subtitle: 'Connect with someone new', onTap: () => Navigator.pop(context)),
+        _ActionTile(icon: Icons.group_add_rounded, title: 'New group', subtitle: 'Chat with multiple people', onTap: () => Navigator.pop(context)),
+      ])),
+    ));
+  }
+}
+
+class _ChatsPage extends StatelessWidget {
+  final String query;
+  const _ChatsPage({required this.query});
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = _people.where((p) => p.name.toLowerCase().contains(query.toLowerCase())).toList();
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 22), children: [
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF2588F4), Color(0xFF6545E8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [BoxShadow(color: AppTheme.brand.withValues(alpha: .18), blurRadius: 22, offset: const Offset(0, 10))],
+        ),
+        child: Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Your people, one place.', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 5),
+            Text('Connect • Chat • Share • Belong', style: TextStyle(color: Colors.white.withValues(alpha: .86), fontSize: 11)),
+          ])),
+          Container(width: 48, height: 48, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(16)),
+            child: const Icon(Icons.forum_rounded, color: Colors.white, size: 27)),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      const _SectionHeading('Recent chats', trailing: 'See all'),
+      const SizedBox(height: 10),
+      ...filtered.map((person) => _ChatTile(person: person)),
+      if (filtered.isEmpty) const Padding(padding: EdgeInsets.all(32), child: Center(child: Text('No conversations found'))),
+    ]);
+  }
+}
+
+class _ChatTile extends StatelessWidget {
+  final _Person person;
+  const _ChatTile({required this.person});
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(18),
+    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ConversationScreen(name: person.name, initials: person.initials, color: person.color))),
+    child: Padding(padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 3), child: Row(children: [
+      _Avatar(initials: person.initials, color: person.color, size: 49, online: person.name == 'Ayesha Khan'),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(person.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 5),
+        Text(person.typing ? 'Typing…' : person.message, maxLines: 1, overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 12, color: person.typing ? AppTheme.brand : AppTheme.muted, fontWeight: person.typing ? FontWeight.w700 : FontWeight.w400)),
+      ])),
+      const SizedBox(width: 8),
+      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(person.time, style: const TextStyle(fontSize: 10, color: AppTheme.muted)),
+        const SizedBox(height: 7),
+        if (person.unread > 0) Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          decoration: const BoxDecoration(color: AppTheme.brand, shape: BoxShape.circle),
+          child: Text('${person.unread}', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800))),
+      ]),
+    ])),
+  );
+}
+
+class _UpdatesPage extends StatelessWidget {
+  const _UpdatesPage();
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
+    const _SectionHeading('Stories', trailing: 'View archive'),
+    const SizedBox(height: 16),
+    SizedBox(height: 112, child: ListView(scrollDirection: Axis.horizontal, children: const [
+      _StoryAvatar(name: 'My Story', initials: '+', color: Color(0xFF5B45E8), own: true),
+      _StoryAvatar(name: 'Ayesha', initials: 'AK', color: Color(0xFFE89BAF)),
+      _StoryAvatar(name: 'Ali Raza', initials: 'AR', color: Color(0xFF3288D9)),
+      _StoryAvatar(name: 'Sara', initials: 'SA', color: Color(0xFFB58AE8)),
+      _StoryAvatar(name: 'Hamza', initials: 'HK', color: Color(0xFF42A98C)),
+    ])),
+    const SizedBox(height: 18),
+    const _SectionHeading('Recent updates'),
+    const SizedBox(height: 12),
+    const _UpdateCard(name: 'Ayesha Khan', time: '2 hours ago', initials: 'AK', color: Color(0xFFE89BAF), caption: 'A beautiful day ✨'),
+    const _UpdateCard(name: 'Ali Raza', time: 'Yesterday', initials: 'AR', color: Color(0xFF3288D9), caption: 'Weekend moments 🌄'),
+  ]);
+}
+
+class _CommunitiesPage extends StatelessWidget {
+  const _CommunitiesPage();
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
+    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24), gradient: const LinearGradient(colors: [Color(0xFFE8F0FF), Color(0xFFF0E9FF)])),
+      child: Column(children: [
+        Container(width: 62, height: 62, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+          child: const Icon(Icons.hub_rounded, color: AppTheme.brand, size: 34)),
+        const SizedBox(height: 12),
+        const Text('Explore Communities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.ink)),
+        const SizedBox(height: 5),
+        const Text('Find your people and share what you love', style: TextStyle(color: Color(0xFF6E7183), fontSize: 12)),
+        const SizedBox(height: 15),
+        FilledButton(onPressed: () {}, child: const Text('Browse communities')),
+      ]),
+    ),
+    const SizedBox(height: 24),
+    const _SectionHeading('Your communities', trailing: 'See all'),
+    const SizedBox(height: 12),
+    const _CommunityTile(icon: Icons.memory_rounded, name: 'Tech Lovers', detail: '24K members', color: Color(0xFF2877D8)),
+    const _CommunityTile(icon: Icons.flight_takeoff_rounded, name: 'Travel Diaries', detail: '18K members', color: Color(0xFFE58C52)),
+    const _CommunityTile(icon: Icons.sports_esports_rounded, name: 'Gaming Zone', detail: '32K members', color: Color(0xFF8D68D8)),
+  ]);
+}
+
+class _CallsPage extends StatelessWidget {
+  const _CallsPage();
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
+    const _SectionHeading('Recent calls', trailing: 'View all'),
+    const SizedBox(height: 12),
+    const _CallTile(name: 'Ayesha Khan', detail: 'Incoming · Today, 2:10 PM', initials: 'AK', color: Color(0xFFE89BAF), video: true),
+    const _CallTile(name: 'Ali Raza', detail: 'Outgoing · Yesterday', initials: 'AR', color: Color(0xFF3288D9), video: false),
+    const _CallTile(name: 'Friends Group', detail: 'Group call · Monday', initials: 'FG', color: Color(0xFF42A98C), video: true),
+  ]);
+}
+
+class _ProfilePage extends StatelessWidget {
+  const _ProfilePage();
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    final name = user?.displayName ?? 'ChatNova User';
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 24, 18, 24), children: [
+      Row(children: [
+        const _Avatar(initials: 'CN', color: AppTheme.brand, size: 66),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(user?.email ?? 'Set up your profile', style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+        ])),
+        IconButton(onPressed: () {}, icon: const Icon(Icons.edit_outlined)),
+      ]),
+      const SizedBox(height: 28),
+      const _SectionHeading('Account'),
+      const SizedBox(height: 10),
+      _ActionTile(icon: Icons.person_outline_rounded, title: 'Profile details', subtitle: 'Name, photo and about', onTap: () {}),
+      _ActionTile(icon: Icons.lock_outline_rounded, title: 'Privacy & Security', subtitle: 'Last seen, blocked contacts, read receipts', onTap: () {}),
+      _ActionTile(icon: Icons.notifications_none_rounded, title: 'Notifications', subtitle: 'Messages, groups and calls', onTap: () {}),
+      _ActionTile(icon: Icons.storage_outlined, title: 'Storage & Data', subtitle: 'Network usage and downloads', onTap: () {}),
+      _ActionTile(icon: Icons.palette_outlined, title: 'Appearance', subtitle: 'Light and dark theme', onTap: () {
+        AppTheme.mode.value = Theme.of(context).brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark;
+      }),
+      _ActionTile(icon: Icons.help_outline_rounded, title: 'Help & Support', subtitle: 'FAQs and contact support', onTap: () {}),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(onPressed: () async => FirebaseAuth.instance.signOut(),
+        icon: const Icon(Icons.logout_rounded), label: const Text('Sign out')),
+    ]);
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  final String initials;
+  final Color color;
+  final double size;
+  final bool online;
+  const _Avatar({required this.initials, required this.color, this.size = 44, this.online = false});
+  @override
+  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
+    Container(width: size, height: size, alignment: Alignment.center,
+      decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(size * .34)),
+      child: Text(initials, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: size * .28))),
+    if (online) Positioned(right: -1, bottom: -1, child: Container(width: 13, height: 13,
+      decoration: BoxDecoration(color: const Color(0xFF20B77A), shape: BoxShape.circle, border: Border.all(color: Theme.of(context).scaffoldBackgroundColor, width: 2)))),
+  ]);
+}
+
+class _SectionHeading extends StatelessWidget {
+  final String title;
+  final String? trailing;
+  const _SectionHeading(this.title, {this.trailing});
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: -.3))),
+    if (trailing != null) Text(trailing!, style: const TextStyle(color: AppTheme.brand, fontSize: 11, fontWeight: FontWeight.w800)),
+  ]);
+}
+
+class _StoryAvatar extends StatelessWidget {
+  final String name, initials;
+  final Color color;
+  final bool own;
+  const _StoryAvatar({required this.name, required this.initials, required this.color, this.own = false});
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 76, child: Column(children: [
+    Container(padding: const EdgeInsets.all(3), decoration: BoxDecoration(shape: BoxShape.circle,
+      border: Border.all(color: own ? Colors.transparent : AppTheme.brand, width: 2.2)),
+      child: _Avatar(initials: initials, color: color, size: 53)),
+    const SizedBox(height: 7),
+    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+  ]));
+}
+
+class _UpdateCard extends StatelessWidget {
+  final String name, time, initials, caption;
+  final Color color;
+  const _UpdateCard({required this.name, required this.time, required this.initials, required this.color, required this.caption});
+  @override
+  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [_Avatar(initials: initials, color: color, size: 39), const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)), Text(time, style: const TextStyle(color: AppTheme.muted, fontSize: 10))])),
+      const Icon(Icons.more_horiz_rounded, color: AppTheme.muted),
+    ]),
+    const SizedBox(height: 16),
+    Container(height: 150, width: double.infinity, alignment: Alignment.center,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: LinearGradient(colors: [color.withValues(alpha: .18), AppTheme.brand.withValues(alpha: .10)])),
+      child: Icon(Icons.photo_outlined, size: 46, color: color)),
+    const SizedBox(height: 10),
+    Text(caption, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+  ])));
+}
+
+class _CommunityTile extends StatelessWidget {
+  final IconData icon;
+  final String name, detail;
+  final Color color;
+  const _CommunityTile({required this.icon, required this.name, required this.detail, required this.color});
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [
+    Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: color)),
+    const SizedBox(width: 12),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)), Text(detail, style: const TextStyle(color: AppTheme.muted, fontSize: 11))])),
+    const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
+  ]));
+}
+
+class _CallTile extends StatelessWidget {
+  final String name, detail, initials;
+  final Color color;
+  final bool video;
+  const _CallTile({required this.name, required this.detail, required this.initials, required this.color, required this.video});
+  @override
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Row(children: [
+    _Avatar(initials: initials, color: color, size: 47),
+    const SizedBox(width: 12),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)), Text(detail, style: const TextStyle(color: AppTheme.muted, fontSize: 11))])),
+    Icon(video ? Icons.videocam_outlined : Icons.call_outlined, color: AppTheme.brand),
+  ]));
+}
+
+class _ActionTile extends StatelessWidget {
+  final IconData icon;
+  final String title, subtitle;
+  final VoidCallback onTap;
+  const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+    leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: AppTheme.brand.withValues(alpha: .10), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: AppTheme.brand, size: 21)),
+    title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+    subtitle: Text(subtitle, style: const TextStyle(fontSize: 10, color: AppTheme.muted)),
+    trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
+    onTap: onTap,
+  );
 }
