@@ -18,7 +18,11 @@ class PushNotificationService {
   if(apiBaseUrl.trim().isEmpty)return;
   final user=_auth.currentUser;if(user==null)return;
   final token=await user.getIdToken();
-  await _client.post(Uri.parse('${apiBaseUrl.replaceAll(RegExp(r'/), '')}/api/notifications/call'),
+  await _client.post(Uri.parse('${apiBaseUrl.replaceAll(RegExp(r'/, '')}/api/notifications/call'),
+   headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},body:jsonEncode({'callId':callId}));
+ }
+}
+), '')}/api/notifications/call'),
    headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},body:jsonEncode({'callId':callId}));
  }
 }
