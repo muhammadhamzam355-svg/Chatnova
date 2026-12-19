@@ -15,4 +15,4 @@ class _SignupScreenState extends State<SignupScreen> {
  if(error!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error))),
  const SizedBox(height:18),SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:create,child:Text(busy?'Creating…':'Create account'))),
  const SizedBox(height:12),OutlinedButton.icon(onPressed:busy?null:google,icon:const Icon(Icons.g_mobiledata_rounded,size:28),label:const Text('Sign up with Google')),
-]))))));
+])))));
