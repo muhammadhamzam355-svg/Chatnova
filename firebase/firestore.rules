@@ -62,7 +62,8 @@ service cloud.firestore {
           || (('adminIds' in resource.data) && request.auth.uid in resource.data.adminIds
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','adminIds','title','updatedAt']))
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','updatedAt'])
-            && request.auth.uid in resource.data.memberIds && !(request.auth.uid in request.resource.data.memberIds))
+            && request.auth.uid in resource.data.memberIds && !(request.auth.uid in request.resource.data.memberIds)
+            && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1)
         );
       allow delete: if false;
 
@@ -107,9 +108,17 @@ service cloud.firestore {
         && request.resource.data.memberIds == [request.auth.uid]
         && request.resource.data.name is string && request.resource.data.name.size() >= 3
         && request.resource.data.name.size() <= 60;
-      allow update: if signedIn()
-        && (request.auth.uid in resource.data.adminIds
-          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','updatedAt']));
+      allow update: if signedIn() && (
+        (request.auth.uid in resource.data.adminIds
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','adminIds','name','description','updatedAt']))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','updatedAt'])
+          && request.resource.data.memberIds.hasAll(resource.data.memberIds)
+          && request.auth.uid in request.resource.data.memberIds)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','updatedAt'])
+          && request.auth.uid in resource.data.memberIds
+          && !(request.auth.uid in request.resource.data.memberIds)
+          && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1)
+      );
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
     }
 
