@@ -9,6 +9,7 @@ import '../messaging/people_search_screen.dart';
 import '../messaging/create_group_screen.dart';
 import '../profile/profile_screen.dart';
 import '../profile/privacy_settings_screen.dart';
+import '../profile/settings_screen.dart';
 import '../calls/call_signaling_repository.dart';
 import '../calls/call_screen.dart';
 import '../social/social_repository.dart';
@@ -392,6 +393,7 @@ class _ProfilePage extends StatelessWidget {
       _ActionTile(icon: Icons.person_outline_rounded, title: 'Profile details', subtitle: 'Name, photo and about', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()))),
       _ActionTile(icon: Icons.lock_outline_rounded, title: 'Privacy & Security', subtitle: 'Last seen, blocked contacts, read receipts', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacySettingsScreen()))),
       _ActionTile(icon: Icons.notifications_none_rounded, title: 'Notifications', subtitle: 'Messages, groups and calls', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationSettingsScreen()))),
+      _ActionTile(icon: Icons.settings_outlined, title: 'Settings', subtitle: 'Appearance, language, storage and data', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()))),
       _ActionTile(icon: Icons.storage_outlined, title: 'Storage & Data', subtitle: 'Network usage and downloads', onTap: () {}),
       _ActionTile(icon: Icons.palette_outlined, title: 'Appearance', subtitle: 'Light and dark theme', onTap: () {
         AppTheme.mode.value = Theme.of(context).brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark;
