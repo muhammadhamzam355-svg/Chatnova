@@ -88,6 +88,14 @@ class _ConversationScreenState extends State<ConversationScreen> {
               if (snapshot.hasError) return const Center(child: Text('Messages load nahi ho sake.'));
               if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
               final messages = snapshot.data!;
+              final currentUid = FirebaseAuth.instance.currentUser?.uid;
+              for (final message in messages) {
+                if (message.senderId != currentUid && !message.readBy.contains(currentUid)) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    _repository.markRead(widget.conversationId!, message.id).catchError((_) {});
+                  });
+                }
+              }
               if (messages.isEmpty) return const Center(child: Text('Salam! Conversation yahan se shuru karein.'));
               final uid = FirebaseAuth.instance.currentUser?.uid;
               return ListView.builder(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 18, 16, 22),
