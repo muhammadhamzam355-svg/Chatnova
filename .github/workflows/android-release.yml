@@ -22,7 +22,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.3.1'
+          gradle-version: '9.5.0'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -46,9 +46,9 @@ jobs:
           echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
       - run: flutter pub get
       - name: Build APK
-        run: flutter build apk --release --dart-define=CHATNOVA_API_BASE_URL="${{ inputs.api_base_url }}"
+        run: flutter build apk --release --dart-define=CHATNOVA_API_BASE_URL="$API_BASE_URL"
       - name: Build Android App Bundle
-        run: flutter build appbundle --release --dart-define=CHATNOVA_API_BASE_URL="${{ inputs.api_base_url }}"
+        run: flutter build appbundle --release --dart-define=CHATNOVA_API_BASE_URL="$API_BASE_URL"
       - uses: actions/upload-artifact@v4
         with:
           name: chatnova-android-release
