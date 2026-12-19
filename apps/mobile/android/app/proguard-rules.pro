@@ -1,7 +1,3 @@
-# Flutter engine and plugin registrants are discovered by Flutter's Gradle plugin.
-# Keep Firebase and Google authentication runtime metadata used by reflection.
--keep class io.flutter.** { *; }
--keep class com.google.firebase.** { *; }
--keep class com.google.android.gms.** { *; }
--dontwarn com.google.firebase.**
--dontwarn com.google.android.gms.**
+# Preserve Flutter plugin entry points; Firebase and Google libraries ship their own consumer rules.
+-keep class io.flutter.plugins.** { *; }
+-dontwarn javax.annotation.**
