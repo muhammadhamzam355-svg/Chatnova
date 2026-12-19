@@ -5,6 +5,8 @@ import '../../theme/app_theme.dart';
 import '../messaging/conversation_screen.dart';
 import '../messaging/chat_repository.dart';
 import '../messaging/people_search_screen.dart';
+import '../profile/profile_screen.dart';
+import '../profile/privacy_settings_screen.dart';
 
 const _people = <_Person>[
   _Person('Ayesha Khan', 'Typing...', '2:14 PM', 'AK', Color(0xFFF1A4B7), 2, true),
@@ -271,8 +273,8 @@ class _ProfilePage extends StatelessWidget {
       const SizedBox(height: 28),
       const _SectionHeading('Account'),
       const SizedBox(height: 10),
-      _ActionTile(icon: Icons.person_outline_rounded, title: 'Profile details', subtitle: 'Name, photo and about', onTap: () {}),
-      _ActionTile(icon: Icons.lock_outline_rounded, title: 'Privacy & Security', subtitle: 'Last seen, blocked contacts, read receipts', onTap: () {}),
+      _ActionTile(icon: Icons.person_outline_rounded, title: 'Profile details', subtitle: 'Name, photo and about', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()))),
+      _ActionTile(icon: Icons.lock_outline_rounded, title: 'Privacy & Security', subtitle: 'Last seen, blocked contacts, read receipts', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacySettingsScreen()))),
       _ActionTile(icon: Icons.notifications_none_rounded, title: 'Notifications', subtitle: 'Messages, groups and calls', onTap: () {}),
       _ActionTile(icon: Icons.storage_outlined, title: 'Storage & Data', subtitle: 'Network usage and downloads', onTap: () {}),
       _ActionTile(icon: Icons.palette_outlined, title: 'Appearance', subtitle: 'Light and dark theme', onTap: () {
