@@ -61,7 +61,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
           if (index == 0) return const Center(child: Padding(padding: EdgeInsets.only(bottom: 18), child: Text('TODAY', style: TextStyle(color: AppTheme.muted, fontSize: 10, fontWeight: FontWeight.w800))));
           final message = _messages[index - 1];
           return Align(alignment: message.mine ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container constraints: const BoxConstraints(maxWidth: 290),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 290),
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.fromLTRB(14, 11, 12, 8),
               decoration: BoxDecoration(
