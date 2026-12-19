@@ -90,13 +90,20 @@ class _ConversationScreenState extends State<ConversationScreen> {
       actions: [
         IconButton(onPressed: widget.peerUid == null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CallScreen(recipientUid: widget.peerUid!, recipientName: widget.name, video: true))), icon: const Icon(Icons.videocam_outlined)),
         IconButton(onPressed: widget.peerUid == null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CallScreen(recipientUid: widget.peerUid!, recipientName: widget.name))), icon: const Icon(Icons.call_outlined)),
-        if (widget.peerUid != null) PopupMenuButton<String>(
+        if (widget.conversationId != null) PopupMenuButton<String>(
           onSelected: (value) async {
             try {
               if (value == 'block') {
                 await SocialRepository().blockUser(widget.peerUid!);
                 if (context.mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Contact blocked.'))); Navigator.pop(context); }
-              } else if (value == 'report') {
+              } else if (value == 'disappear') {
+                final seconds = await showModalBottomSheet<int>(context: context, builder: (sheet) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  ListTile(title: const Text('Off'), onTap: () => Navigator.pop(sheet, 0)),
+                  ListTile(title: const Text('24 hours'), onTap: () => Navigator.pop(sheet, 86400)),
+                  ListTile(title: const Text('7 days'), onTap: () => Navigator.pop(sheet, 604800)),
+                ])));
+                if (seconds != null) await ChatActions().setDisappearingMessages(widget.conversationId!, seconds == 0 ? null : Duration(seconds: seconds));
+              } else if (value == 'report' && widget.peerUid != null) {
                 final reason = await showDialog<String>(context: context, builder: (dialog) {
                   String selected = 'Spam';
                   return StatefulBuilder(builder: (dialog, setDialog) => AlertDialog(
@@ -112,9 +119,10 @@ class _ConversationScreenState extends State<ConversationScreen> {
               }
             } catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Action could not be completed.'))); }
           },
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'report', child: Text('Report contact')),
-            PopupMenuItem(value: 'block', child: Text('Block contact')),
+          itemBuilder: (_) => [
+            if (widget.peerUid != null) const PopupMenuItem(value: 'report', child: Text('Report contact')),
+            if (widget.peerUid != null) const PopupMenuItem(value: 'block', child: Text('Block contact')),
+            const PopupMenuItem(value: 'disappear', child: Text('Disappearing messages')),
           ],
         ),
       ],
