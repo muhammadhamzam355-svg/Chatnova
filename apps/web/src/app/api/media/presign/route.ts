@@ -16,7 +16,7 @@ export async function POST(request:Request) {
     const config = storageConfig();
     const suffix = parsed.data.fileName.toLowerCase().match(/\.[a-z0-9]{1,8}$/)?.[0] ?? '';
     const key = `users/${user.uid}/uploads/${new Date().toISOString().slice(0,10)}/${randomUUID()}${suffix}`;
-    const command = new PutObjectCommand({Bucket:config.bucket,Key:key,ContentType:parsed.data.contentType,Metadata:{owner:user.uid,declaredsize:String(parsed.data.size)}});
+    const command = new PutObjectCommand({Bucket:config.bucket,Key:key,ContentType:parsed.data.contentType,ContentLength:parsed.data.size,Metadata:{owner:user.uid,declaredsize:String(parsed.data.size)}});
     const uploadUrl = await getSignedUrl(storageClient(),command,{expiresIn:300});
     return NextResponse.json({uploadUrl,key,expiresIn:300,publicUrl:config.publicBaseUrl ? `${config.publicBaseUrl}/${key}` : null});
   } catch(error) {
