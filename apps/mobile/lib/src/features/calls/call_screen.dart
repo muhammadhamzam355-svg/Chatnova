@@ -74,6 +74,7 @@ class _CallScreenState extends State<CallScreen> {
       } else {
         throw StateError('Call target missing');
       }
+      await _client.setSpeakerphoneEnabled(_speaker);
       if (mounted) setState(() => _ready = true);
     } catch (_) {
       if (mounted) {
