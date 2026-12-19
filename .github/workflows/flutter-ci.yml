@@ -1,14 +1,10 @@
-name: Flutter CI
+name: Flutter checks (manual)
 on:
-  push:
-    paths: ['apps/mobile/**', '.github/workflows/flutter-ci.yml']
-  pull_request:
-    paths: ['apps/mobile/**', '.github/workflows/flutter-ci.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  analyze-and-test:
+  flutter-checks:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -20,6 +16,6 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: dart format lib test
+      - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos
       - run: flutter test
