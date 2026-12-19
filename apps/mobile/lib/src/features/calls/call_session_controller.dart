@@ -13,6 +13,8 @@ class CallSessionController {
   bool _applyingRemote = false;
 
   Future<String> start({required String recipientUid,required bool video}) async {
+    client.onIceCandidate = addLocalCandidate;
+    client.onIceCandidate = addLocalCandidate;
     await client.initialize(video:video);
     final id=await signaling.createCall(recipientUid:recipientUid,kind:video?CallKind.video:CallKind.audio);
     callId=id;
