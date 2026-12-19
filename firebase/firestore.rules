@@ -7,6 +7,15 @@ service cloud.firestore {
     function isMember(conversationId) {
       return signedIn() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberIds;
     }
+    function isBlocked(a, b) {
+      return exists(/databases/$(database)/documents/users/$(a)/blockedUsers/$(b))
+        || exists(/databases/$(database)/documents/users/$(b)/blockedUsers/$(a));
+    }
+    function canMessage(conversationId) {
+      let members = get(/databases/$(database)/documents/conversations/$(conversationId)).data.memberIds;
+      return members.size() != 2
+        || !isBlocked(request.auth.uid, members[0] == request.auth.uid ? members[1] : members[0]);
+    }
 
     match /users/{uid} {
       allow read: if owner(uid);
@@ -70,7 +79,7 @@ service cloud.firestore {
 
       match /messages/{messageId} {
         allow read: if isMember(conversationId);
-        allow create: if isMember(conversationId) && verified()
+        allow create: if isMember(conversationId) && verified() && canMessage(conversationId)
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.conversationId == conversationId
           && request.resource.data.text is string
