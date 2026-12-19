@@ -404,12 +404,10 @@ Follow this order and keep changes reviewable.
 
 ## 12. Useful links
 
-- Repository: https://github.com/muhammadhamzam355-svg/Chatnova
 - Flutter app: ../apps/mobile/
 - Web app: ../apps/web/
 - Firestore rules: ../firebase/firestore.rules
 - Firestore indexes: ../firebase/firestore.indexes.json
-- GitHub Actions: https://github.com/muhammadhamzam355-svg/Chatnova/actions
 
 ---
 
