@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:typed_data';
 import '../../theme/app_theme.dart';
 import 'chat_message.dart';
@@ -135,9 +136,12 @@ class _ConversationScreenState extends State<ConversationScreen> {
                   if (!message.deleted && message.kind != MessageKind.text) {
                     return _mediaBubble(message, mine);
                   }
-                  return _bubble(message.deleted ? 'This message was deleted' : message.text, mine,
-                    message.createdAt.millisecondsSinceEpoch == 0 ? '' : TimeOfDay.fromDateTime(message.createdAt).format(context),
-                    edited: message.edited, deleted: message.deleted);
+                  return GestureDetector(
+                    onLongPress: () => _showMessageActions(message, mine),
+                    child: _bubble(message.deleted ? 'This message was deleted' : message.text, mine,
+                      message.createdAt.millisecondsSinceEpoch == 0 ? '' : TimeOfDay.fromDateTime(message.createdAt).format(context),
+                      edited: message.edited, deleted: message.deleted),
+                  );
                 });
             }),
       ),
@@ -161,6 +165,30 @@ class _ConversationScreenState extends State<ConversationScreen> {
     const Center(child:Padding(padding:EdgeInsets.only(bottom:18),child:Text('PREVIEW MODE',style:TextStyle(color:AppTheme.muted,fontSize:10,fontWeight:FontWeight.w800)))),
     ..._preview.map((m)=>_bubble(m.text,m.mine,m.time)),
   ]);
+  Future<void> _showMessageActions(ChatMessage message,bool mine) async {
+    if(message.deleted)return;
+    final action=await showModalBottomSheet<String>(context:context,showDragHandle:true,builder:(sheet)=>SafeArea(child:Column(
+      mainAxisSize:MainAxisSize.min,children:[
+        ListTile(leading:const Icon(Icons.copy_rounded),title:const Text('Copy text'),onTap:()=>Navigator.pop(sheet,'copy')),
+        if(mine)ListTile(leading:const Icon(Icons.edit_outlined),title:const Text('Edit message'),onTap:()=>Navigator.pop(sheet,'edit')),
+        if(mine)ListTile(leading:const Icon(Icons.delete_outline_rounded,color:Colors.red),title:const Text('Delete for everyone'),onTap:()=>Navigator.pop(sheet,'delete')),
+      ])));
+    if(action==null)return;
+    try{
+      if(action=='copy')await Clipboard.setData(ClipboardData(text:message.text));
+      if(action=='edit'){
+        final controller=TextEditingController(text:message.text);
+        final value=await showDialog<String>(context:context,builder:(dialog)=>AlertDialog(title:const Text('Edit message'),content:TextField(controller:controller,maxLines:4),actions:[
+          TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('Cancel')),
+          FilledButton(onPressed:()=>Navigator.pop(dialog,controller.text),child:const Text('Save')),
+        ]));
+        controller.dispose();
+        if(value!=null)await _repository.editText(widget.conversationId!,message.id,value);
+      }
+      if(action=='delete')await _repository.deleteForEveryone(widget.conversationId!,message.id);
+    }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Message action failed.')));}
+  }
+
   Widget _mediaBubble(ChatMessage message,bool mine) {
     const apiBase=String.fromEnvironment('CHATNOVA_API_BASE_URL');
     final url=message.mediaUrl;
