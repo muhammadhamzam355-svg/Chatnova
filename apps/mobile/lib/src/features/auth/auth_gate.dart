@@ -148,6 +148,6 @@ class _WelcomeState extends State<_Welcome> {
           TextButton(onPressed: () => context.go('/signup'), child: const Text('Create account')),
         ],
       )),
-    )),
+    ))),
   );
 }
