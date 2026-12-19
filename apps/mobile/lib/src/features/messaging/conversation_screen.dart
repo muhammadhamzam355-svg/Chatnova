@@ -11,6 +11,7 @@ import 'media_upload_service.dart';
 import 'chat_actions.dart';
 import 'media_download_service.dart';
 import '../calls/call_screen.dart';
+import '../social/social_repository.dart';
 
 class ConversationScreen extends StatefulWidget {
   final String name, initials;
@@ -77,6 +78,33 @@ class _ConversationScreenState extends State<ConversationScreen> {
       actions: [
         IconButton(onPressed: widget.peerUid == null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CallScreen(recipientUid: widget.peerUid!, recipientName: widget.name, video: true))), icon: const Icon(Icons.videocam_outlined)),
         IconButton(onPressed: widget.peerUid == null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CallScreen(recipientUid: widget.peerUid!, recipientName: widget.name))), icon: const Icon(Icons.call_outlined)),
+        if (widget.peerUid != null) PopupMenuButton<String>(
+          onSelected: (value) async {
+            try {
+              if (value == 'block') {
+                await SocialRepository().blockUser(widget.peerUid!);
+                if (context.mounted) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Contact blocked.'))); Navigator.pop(context); }
+              } else if (value == 'report') {
+                final reason = await showDialog<String>(context: context, builder: (dialog) {
+                  String selected = 'Spam';
+                  return StatefulBuilder(builder: (dialog, setDialog) => AlertDialog(
+                    title: const Text('Report contact'),
+                    content: DropdownButton<String>(value: selected, isExpanded: true,
+                      items: const ['Spam','Harassment','Impersonation','Inappropriate content','Other'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),
+                      onChanged:(v){if(v!=null)setDialog(()=>selected=v);}),
+                    actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('Cancel')),
+                      FilledButton(onPressed:()=>Navigator.pop(dialog,selected),child:const Text('Submit report'))],
+                  ));
+                });
+                if (reason != null) { await SocialRepository().reportUser(targetUid: widget.peerUid!, reason: reason); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report submitted.'))); }
+              }
+            } catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Action could not be completed.'))); }
+          },
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'report', child: Text('Report contact')),
+            PopupMenuItem(value: 'block', child: Text('Block contact')),
+          ],
+        ),
       ],
     ),
     body: Column(children: [
