@@ -31,6 +31,11 @@ class _UsernameScreenState extends State<UsernameScreen> {
         final existing = await tx.get(usernameRef);
         if (existing.exists) throw StateError('Username pehle se kisi ne le liya hai.');
         tx.set(usernameRef, {'uid': user.uid, 'createdAt': FieldValue.serverTimestamp()});
+        tx.set(db.collection('publicProfiles').doc(user.uid), {
+          'uid': user.uid, 'username': value,
+          'displayName': user.displayName ?? '', 'photoUrl': user.photoURL,
+          'bio': '', 'createdAt': FieldValue.serverTimestamp(),
+        });
         tx.set(userRef, {
           'uid': user.uid,
           'username': value,
