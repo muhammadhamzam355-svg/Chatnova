@@ -1,8 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
+import 'dart:typed_data';
 import '../../theme/app_theme.dart';
 import 'chat_message.dart';
 import 'chat_repository.dart';
+import 'media_upload_service.dart';
+import 'chat_actions.dart';
 import '../calls/call_screen.dart';
 
 class ConversationScreen extends StatefulWidget {
@@ -22,6 +27,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
     _LocalMessage('Doing well, thanks! ✨', false, '2:14 PM'),
   ];
   bool _sending = false;
+  bool _uploading = false;
   String? _error;
   @override void dispose() { _controller.dispose(); _scroll.dispose(); super.dispose(); }
 
@@ -95,6 +101,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
             }),
       ),
       if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 11))),
+      if (_uploading) const LinearProgressIndicator(minHeight: 2),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 12), child: Row(children: [
         IconButton(onPressed: _showAttachments, icon: const Icon(Icons.add_circle_outline_rounded, color: AppTheme.brand)),
         Expanded(child: TextField(controller: _controller, minLines: 1, maxLines: 4,
@@ -126,12 +133,57 @@ class _ConversationScreenState extends State<ConversationScreen> {
       ])),
   );
   void _showAttachments() {
-    showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(context)=>SafeArea(child:Padding(
-      padding:const EdgeInsets.all(20),child:Wrap(spacing:18,runSpacing:18,children:const [
-        _Attachment(icon:Icons.photo_outlined,label:'Gallery'),_Attachment(icon:Icons.camera_alt_outlined,label:'Camera'),
-        _Attachment(icon:Icons.insert_drive_file_outlined,label:'Document'),_Attachment(icon:Icons.mic_none_rounded,label:'Audio'),
-        _Attachment(icon:Icons.location_on_outlined,label:'Location'),_Attachment(icon:Icons.person_outline_rounded,label:'Contact'),
+    showModalBottomSheet<void>(context:context,showDragHandle:true,builder:(sheetContext)=>SafeArea(child:Padding(
+      padding:const EdgeInsets.all(20),child:Wrap(spacing:18,runSpacing:18,children:[
+        _Attachment(icon:Icons.photo_outlined,label:'Gallery',onTap:()=>_pickImage(ImageSource.gallery)),
+        _Attachment(icon:Icons.camera_alt_outlined,label:'Camera',onTap:()=>_pickImage(ImageSource.camera)),
+        _Attachment(icon:Icons.insert_drive_file_outlined,label:'Document',onTap:()=>_pickFile(audio:false)),
+        _Attachment(icon:Icons.mic_none_rounded,label:'Audio',onTap:()=>_pickFile(audio:true)),
+        const _Attachment(icon:Icons.location_on_outlined,label:'Location'),
+        const _Attachment(icon:Icons.person_outline_rounded,label:'Contact'),
       ]))));
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    Navigator.pop(context);
+    if(widget.conversationId==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Live chat open karne ke baad media bhejein.')));return;}
+    try{
+      final file=await ImagePicker().pickImage(source:source,imageQuality:88,maxWidth:2200);
+      if(file==null)return;
+      final bytes=await file.readAsBytes();
+      final type=file.mimeType??(file.path.toLowerCase().endsWith('.png')?'image/png':'image/jpeg');
+      await _uploadAndSend(bytes,file.name,type,'image');
+    }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Image upload nahi ho saki.')));}
+  }
+
+  Future<void> _pickFile({required bool audio}) async {
+    Navigator.pop(context);
+    if(widget.conversationId==null){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Live chat open karne ke baad file bhejein.')));return;}
+    try{
+      final result=await FilePicker.platform.pickFiles(withData:true,type:audio?FileType.audio:FileType.custom,
+        allowedExtensions:audio?null:['pdf','doc','docx','txt','jpg','png','mp4']);
+      if(result==null||result.files.isEmpty)return;
+      final file=result.files.first,bytes=file.bytes;
+      if(bytes==null)throw StateError('File data unavailable.');
+      final ext=file.extension?.toLowerCase()??'';
+      final kind=audio?'audio':(ext=='mp4'?'video':(ext=='jpg'||ext=='png'?'image':'document'));
+      final mime=audio?(ext=='mp3'?'audio/mpeg':'audio/ogg'):(ext=='pdf'?'application/pdf':ext=='mp4'?'video/mp4':ext=='jpg'?'image/jpeg':ext=='png'?'image/png':'application/octet-stream');
+      await _uploadAndSend(bytes,file.name,mime,kind);
+    }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('File upload nahi ho saki.')));}
+  }
+
+  Future<void> _uploadAndSend(List<int> bytes,String name,String mime,String kind) async {
+    if(_uploading)return;
+    setState(()=>_uploading=true);
+    try{
+      const apiBase=String.fromEnvironment('CHATNOVA_API_BASE_URL');
+      if(apiBase.isEmpty)throw StateError('API base URL configure nahi hai.');
+      final uploaded=await MediaUploadService(apiBaseUrl:apiBase).uploadBytes(bytes:Uint8List.fromList(bytes),fileName:name,contentType:mime);
+      await ChatActions().sendMedia(conversationId:widget.conversationId!,kind:kind,storageKey:uploaded.key,publicUrl:uploaded.publicUrl,caption:name);
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Attachment sent.')));
+    }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Upload failed. API URL aur storage setup check karein.')));}
+    finally{if(mounted)setState(()=>_uploading=false);}
+  }
   }
 }
 class _Attachment extends StatelessWidget {
@@ -140,6 +192,6 @@ class _Attachment extends StatelessWidget {
  @override Widget build(BuildContext context)=>SizedBox(width:82,child:Column(children:[
   Container(width:54,height:54,decoration:BoxDecoration(color:AppTheme.brand.withValues(alpha:.1),borderRadius:BorderRadius.circular(18)),child:Icon(icon,color:AppTheme.brand)),
   const SizedBox(height:6),Text(label,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w600))
- ]));
+ ])));
 }
 class _LocalMessage { final String text,time;final bool mine;const _LocalMessage(this.text,this.mine,this.time); }
