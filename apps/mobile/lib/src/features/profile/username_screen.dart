@@ -69,6 +69,6 @@ class _UsernameScreenState extends State<UsernameScreen> {
             onPressed: busy ? null : reserve, child: Text(busy ? 'Checking…' : 'Continue'))),
         ],
       )),
-    )),
+    ))),
   );
 }
