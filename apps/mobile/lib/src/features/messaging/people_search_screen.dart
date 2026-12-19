@@ -49,7 +49,7 @@ class _PeopleSearchScreenState extends State<PeopleSearchScreen> {
                     final id = await ChatRepository().openDirectConversation(doc.id);
                     if (!context.mounted) return;
                     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-                      ConversationScreen(name: name, initials: initial, color: AppTheme.brand, conversationId: id)));
+                      ConversationScreen(name: name, initials: initial, color: AppTheme.brand, conversationId: id, peerUid: doc.id)));
                   } catch (_) {
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('Unable to start this conversation.')));
