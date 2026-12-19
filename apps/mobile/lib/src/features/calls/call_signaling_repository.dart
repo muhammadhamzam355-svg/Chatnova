@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../notifications/push_notification_service.dart';
 
 enum CallKind { audio, video }
 
@@ -24,6 +25,10 @@ class CallSignalingRepository {
       'kind': kind.name, 'status': 'ringing', 'createdAt': FieldValue.serverTimestamp(),
       'participants': [_uid, recipientUid], 'offer': null, 'answer': null,
     });
+    const apiBase = String.fromEnvironment('CHATNOVA_API_BASE_URL');
+    if (apiBase.isNotEmpty) {
+      try { await PushNotificationService(apiBaseUrl: apiBase).notifyCall(callId: ref.id); } catch (_) {}
+    }
     return ref.id;
   }
 
