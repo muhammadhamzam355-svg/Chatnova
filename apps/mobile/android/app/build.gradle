@@ -16,6 +16,15 @@ android {
         versionName "1.0.0"
         multiDexEnabled true
     }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // CI builds are installable for testing. Production publishing must use a private release key.
+            signingConfig signingConfigs.debug
+        }
+    }
 }
 flutter { source "../.." }
 
