@@ -25,10 +25,6 @@ class CallSignalingRepository {
       'kind': kind.name, 'status': 'ringing', 'createdAt': FieldValue.serverTimestamp(),
       'participants': [_uid, recipientUid], 'offer': null, 'answer': null,
     });
-    const apiBase = String.fromEnvironment('CHATNOVA_API_BASE_URL');
-    if (apiBase.isNotEmpty) {
-      try { await PushNotificationService(apiBaseUrl: apiBase).notifyCall(callId: ref.id); } catch (_) {}
-    }
     return ref.id;
   }
 
@@ -45,6 +41,10 @@ class CallSignalingRepository {
 
   Future<void> setOffer(String callId, Map<String, dynamic> offer) async {
     await _calls.doc(callId).update({'offer': offer, 'updatedAt': FieldValue.serverTimestamp()});
+    const apiBase = String.fromEnvironment('CHATNOVA_API_BASE_URL');
+    if (apiBase.isNotEmpty) {
+      try { await PushNotificationService(apiBaseUrl: apiBase).notifyCall(callId: callId); } catch (_) {}
+    }
   }
 
   Future<void> setAnswer(String callId, Map<String, dynamic> answer) async {
