@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'src/app.dart';
+import 'src/features/auth/demo_mode.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +24,7 @@ Future<void> main() async {
   } catch (error, stackTrace) {
     debugPrint('ChatNova Firebase bootstrap failed: $error');
     debugPrintStack(stackTrace: stackTrace);
-    runApp(FirebaseSetupApp(error: error));
+    runApp(const DemoModeApp());
   }
 }
 
