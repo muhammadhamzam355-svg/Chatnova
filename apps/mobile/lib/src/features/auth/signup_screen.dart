@@ -1,16 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-class SignupScreen extends StatefulWidget {
- const SignupScreen({super.key});
- @override State<SignupScreen> createState()=>_SignupScreenState();
-}
+class SignupScreen extends StatefulWidget { const SignupScreen({super.key}); @override State<SignupScreen> createState()=>_SignupScreenState(); }
 class _SignupScreenState extends State<SignupScreen>{
- final email=TextEditingController(),password=TextEditingController();bool busy=false;String? error;
+ final email=TextEditingController(),password=TextEditingController(); bool busy=false; String? error;
  @override void dispose(){email.dispose();password.dispose();super.dispose();}
  Future<void> create()async{
   if(password.text.length<8){setState(()=>error='Password must be at least 8 characters.');return;}
-  setState(()=>{busy=true,error=null});
+  setState(() { busy=true; error=null; });
   try{final c=await FirebaseAuth.instance.createUserWithEmailAndPassword(email:email.text.trim(),password:password.text);await c.user?.sendEmailVerification();if(mounted)context.go('/username');}
   on FirebaseAuthException catch(e){setState(()=>error=e.message);}
   finally{if(mounted)setState(()=>busy=false);}
