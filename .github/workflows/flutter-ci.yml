@@ -49,11 +49,20 @@ jobs:
         run: flutter test --reporter expanded
       - name: Build Android debug APK
         run: flutter build apk --debug
-      - name: Verify APK artifact
-        run: test -s build/app/outputs/flutter-apk/app-debug.apk
+      - name: Build optimized split release APKs
+        run: flutter build apk --release --split-per-abi
+      - name: Verify APK artifacts and report sizes
+        run: |
+          test -s build/app/outputs/flutter-apk/app-debug.apk
+          for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
+            test -s "$apk"
+            du -h "$apk"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: chatnova-android-debug-apk
-          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: chatnova-android-apks
+          path: |
+            apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+            apps/mobile/build/app/outputs/flutter-apk/app-*-release.apk
           if-no-files-found: error
           retention-days: 14
