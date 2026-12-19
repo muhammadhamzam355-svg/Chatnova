@@ -8,13 +8,13 @@ subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
     project.evaluationDependsOn(":app")
 
-    // Flutter plugins are separate Android library projects. Their own build
-    // scripts may set an older compileSdk after the Android plugin is applied,
-    // so enforce the shared SDK level after each library project is evaluated.
+    // Configure Android library SDKs during the Android Components DSL
+    // finalization phase. afterEvaluate is too late: Flutter/Firebase plugins
+    // may already have read compileSdk while configuring their variants.
     project.plugins.withId("com.android.library") {
-        project.afterEvaluate {
-            def androidExtension = project.extensions.findByName("android")
-            if (androidExtension != null) {
+        def androidComponents = project.extensions.findByName("androidComponents")
+        if (androidComponents != null) {
+            androidComponents.finalizeDsl { androidExtension ->
                 androidExtension.compileSdk = 36
             }
         }
