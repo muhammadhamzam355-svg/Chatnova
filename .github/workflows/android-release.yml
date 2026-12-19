@@ -1,0 +1,46 @@
+name: Android release build
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: Deployed ChatNova web API base URL
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate missing Flutter Android wrapper files
+        run: flutter create --platforms=android --project-name chatnova --org com.chatnova .
+      - name: Configure Firebase Android app
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "Missing GOOGLE_SERVICES_JSON_BASE64 repository secret."
+            exit 1
+          fi
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+      - run: flutter pub get
+      - name: Build APK
+        run: flutter build apk --release --dart-define=CHATNOVA_API_BASE_URL="${{ inputs.api_base_url }}"
+      - name: Build Android App Bundle
+        run: flutter build appbundle --release --dart-define=CHATNOVA_API_BASE_URL="${{ inputs.api_base_url }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chatnova-android-release
+          path: |
+            apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+            apps/mobile/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
