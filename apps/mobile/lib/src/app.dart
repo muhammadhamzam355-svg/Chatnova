@@ -22,12 +22,15 @@ final router = GoRouter(initialLocation: '/', routes: [
 class ChatNovaApp extends StatelessWidget {
   const ChatNovaApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'ChatNova',
-    debugShowCheckedModeBanner: false,
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
-    themeMode: ThemeMode.system,
-    routerConfig: router,
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+    valueListenable: AppTheme.mode,
+    builder: (context, mode, _) => MaterialApp.router(
+      title: 'ChatNova',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: mode,
+      routerConfig: router,
+    ),
   );
 }
