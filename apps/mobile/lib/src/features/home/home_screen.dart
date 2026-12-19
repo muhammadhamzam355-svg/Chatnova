@@ -5,6 +5,7 @@ import '../../theme/app_theme.dart';
 import '../messaging/conversation_screen.dart';
 import '../messaging/chat_repository.dart';
 import '../messaging/people_search_screen.dart';
+import '../messaging/create_group_screen.dart';
 import '../profile/profile_screen.dart';
 import '../profile/privacy_settings_screen.dart';
 import '../calls/call_signaling_repository.dart';
@@ -122,7 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const Text('Start a conversation', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
         const SizedBox(height: 18),
         _ActionTile(icon: Icons.person_add_alt_1_rounded, title: 'Find people', subtitle: 'Search by unique username', onTap: () { Navigator.pop(context); Navigator.of(this.context).push(MaterialPageRoute<void>(builder: (_) => const PeopleSearchScreen())); }),
-        _ActionTile(icon: Icons.group_add_rounded, title: 'New group', subtitle: 'Chat with multiple people', onTap: () => Navigator.pop(context)),
+        _ActionTile(icon: Icons.group_add_rounded, title: 'New group', subtitle: 'Chat with multiple people', onTap: () { Navigator.pop(context); Navigator.of(this.context).push(MaterialPageRoute<void>(builder: (_) => const CreateGroupScreen())); }),
       ])),
     ));
   }
