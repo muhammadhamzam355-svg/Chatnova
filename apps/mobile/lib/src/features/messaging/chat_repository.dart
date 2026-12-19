@@ -4,29 +4,82 @@ import 'chat_message.dart';
 
 class ChatRepository {
   ChatRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
-      : _db = firestore ?? FirebaseFirestore.instance, _auth = auth ?? FirebaseAuth.instance;
+      : _db = firestore ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
   final FirebaseFirestore _db;
   final FirebaseAuth _auth;
-  String get _uid { final user=_auth.currentUser; if(user==null)throw StateError('A signed-in user is required.'); return user.uid; }
-  CollectionReference<Map<String,dynamic>> get _conversations=>_db.collection('conversations');
-  String directConversationId(String a,String b){if(a==b)throw ArgumentError('A direct chat needs two different users.');final ids=[a,b]..sort();return 'direct_${ids[0]}_${ids[1]}';}
+  String get _uid {
+    final user = _auth.currentUser;
+    if (user == null) throw StateError('A signed-in user is required.');
+    return user.uid;
+  }
+  CollectionReference<Map<String, dynamic>> get _conversations => _db.collection('conversations');
+  String directConversationId(String a, String b) {
+    if (a == b) throw ArgumentError('A direct chat needs two different users.');
+    final ids = [a, b]..sort();
+    return 'direct_${ids[0]}_${ids[1]}';
+  }
   Future<String> openDirectConversation(String otherUid) async {
-    final uid=_uid;if(uid==otherUid)throw ArgumentError('You cannot start a conversation with yourself.');
-    final id=directConversationId(uid,otherUid),ref=_conversations.doc(id);
-    await _db.runTransaction((tx)async{final snap=await tx.get(ref);if(!snap.exists){tx.set(ref,{'id':id,'type':'direct','memberIds':[uid,otherUid],'createdBy':uid,'createdAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'lastMessage':null,'lastMessageAt':Timestamp.now()});}else if(!(snap.data()?['memberIds'] as List<dynamic>???[]).contains(uid)){throw StateError('Conversation membership is invalid.');}});
+    final uid = _uid;
+    if (uid == otherUid) throw ArgumentError('You cannot start a conversation with yourself.');
+    final id = directConversationId(uid, otherUid);
+    final ref = _conversations.doc(id);
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      if (!snap.exists) {
+        tx.set(ref, {
+          'id': id, 'type': 'direct', 'memberIds': [uid, otherUid],
+          'createdBy': uid, 'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(), 'lastMessage': null,
+          'lastMessageAt': Timestamp.now(),
+        });
+      } else {
+        final members = List<String>.from(snap.data()?['memberIds'] ?? const <String>[]);
+        if (!members.contains(uid) || !members.contains(otherUid)) {
+          throw StateError('Conversation membership is invalid.');
+        }
+      }
+    });
     return id;
   }
-  Stream<QuerySnapshot<Map<String,dynamic>>> watchConversations()=>_conversations.where('memberIds',arrayContains:_uid).orderBy('lastMessageAt',descending:true).snapshots();
-  Stream<List<ChatMessage>> watchMessages(String id,{int limit=80})=>_conversations.doc(id).collection('messages').orderBy('createdAt').limitToLast(limit).snapshots().map((s)=>s.docs.map(ChatMessage.fromDocument).toList(growable:false));
-  Future<String> sendText({required String conversationId,required String text,String? replyToId}) async {
-    final clean=text.trim();if(clean.isEmpty||clean.length>10000)throw ArgumentError('Message must contain 1–10000 characters.');
-    final uid=_uid,conversation=_conversations.doc(conversationId),message=conversation.collection('messages').doc();
-    final batch=_db.batch();
-    batch.set(message,{'conversationId':conversationId,'senderId':uid,'text':clean,'kind':'text','createdAt':FieldValue.serverTimestamp(),'deliveredTo':[],'readBy':[uid],'replyToId':replyToId,'edited':false,'deleted':false});
-    batch.update(conversation,{'lastMessage':clean,'lastMessageAt':FieldValue.serverTimestamp(),'updatedAt':FieldValue.serverTimestamp(),'lastSenderId':uid});
-    await batch.commit();return message.id;
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchConversations() =>
+      _conversations.where('memberIds', arrayContains: _uid)
+          .orderBy('lastMessageAt', descending: true).snapshots();
+  Stream<List<ChatMessage>> watchMessages(String id, {int limit = 80}) =>
+      _conversations.doc(id).collection('messages').orderBy('createdAt')
+          .limitToLast(limit).snapshots()
+          .map((s) => s.docs.map(ChatMessage.fromDocument).toList(growable: false));
+  Future<String> sendText({required String conversationId, required String text, String? replyToId}) async {
+    final clean = text.trim();
+    if (clean.isEmpty || clean.length > 10000) throw ArgumentError('Message must contain 1–10000 characters.');
+    final uid = _uid;
+    final conversation = _conversations.doc(conversationId);
+    final message = conversation.collection('messages').doc();
+    final batch = _db.batch();
+    batch.set(message, {
+      'conversationId': conversationId, 'senderId': uid, 'text': clean, 'kind': 'text',
+      'createdAt': FieldValue.serverTimestamp(), 'deliveredTo': [], 'readBy': [uid],
+      'replyToId': replyToId, 'edited': false, 'deleted': false,
+    });
+    batch.update(conversation, {
+      'lastMessage': clean, 'lastMessageAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(), 'lastSenderId': uid,
+    });
+    await batch.commit();
+    return message.id;
   }
-  Future<void> markRead(String conversationId,String messageId)async=>_conversations.doc(conversationId).collection('messages').doc(messageId).update({'readBy':FieldValue.arrayUnion([_uid])});
-  Future<void> editText(String conversationId,String messageId,String text)async{final clean=text.trim();if(clean.isEmpty||clean.length>10000)throw ArgumentError('Invalid message text.');await _conversations.doc(conversationId).collection('messages').doc(messageId).update({'text':clean,'edited':true,'editedAt':FieldValue.serverTimestamp()});}
-  Future<void> deleteForEveryone(String conversationId,String messageId)async=>_conversations.doc(conversationId).collection('messages').doc(messageId).update({'text':'','deleted':true,'deletedAt':FieldValue.serverTimestamp()});
+  Future<void> markRead(String conversationId, String messageId) async {
+    await _conversations.doc(conversationId).collection('messages').doc(messageId)
+        .update({'readBy': FieldValue.arrayUnion([_uid])});
+  }
+  Future<void> editText(String conversationId, String messageId, String text) async {
+    final clean = text.trim();
+    if (clean.isEmpty || clean.length > 10000) throw ArgumentError('Invalid message text.');
+    await _conversations.doc(conversationId).collection('messages').doc(messageId)
+        .update({'text': clean, 'edited': true, 'editedAt': FieldValue.serverTimestamp()});
+  }
+  Future<void> deleteForEveryone(String conversationId, String messageId) async {
+    await _conversations.doc(conversationId).collection('messages').doc(messageId)
+        .update({'text': '', 'deleted': true, 'deletedAt': FieldValue.serverTimestamp()});
+  }
 }
