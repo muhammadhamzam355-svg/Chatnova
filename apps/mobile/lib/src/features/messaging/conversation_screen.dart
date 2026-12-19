@@ -298,6 +298,6 @@ class _Attachment extends StatelessWidget {
  @override Widget build(BuildContext context)=>SizedBox(width:82,child:InkWell(onTap:onTap,child:Column(children:[
   Container(width:54,height:54,decoration:BoxDecoration(color:AppTheme.brand.withValues(alpha:.1),borderRadius:BorderRadius.circular(18)),child:Icon(icon,color:AppTheme.brand)),
   const SizedBox(height:6),Text(label,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w600))
- ]))));
+ ])));
 }
 class _LocalMessage { final String text,time;final bool mine;const _LocalMessage(this.text,this.mine,this.time); }
