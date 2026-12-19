@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'chat_message.dart';
+import '../notifications/push_notification_service.dart';
 
 class ChatRepository {
   ChatRepository({FirebaseFirestore? firestore, FirebaseAuth? auth})
@@ -66,6 +67,10 @@ class ChatRepository {
       'updatedAt': FieldValue.serverTimestamp(), 'lastSenderId': uid,
     });
     await batch.commit();
+    const apiBase = String.fromEnvironment('CHATNOVA_API_BASE_URL');
+    if (apiBase.isNotEmpty) {
+      try { await PushNotificationService(apiBaseUrl: apiBase).notifyMessage(conversationId: conversationId, messageId: message.id); } catch (_) {}
+    }
     return message.id;
   }
   Future<void> markRead(String conversationId, String messageId) async {
