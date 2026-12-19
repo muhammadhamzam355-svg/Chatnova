@@ -59,7 +59,7 @@ service cloud.firestore {
       allow update: if isMember(conversationId)
         && request.resource.data.createdBy == resource.data.createdBy
         && (
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage','lastMessageAt','updatedAt','lastSenderId','typing'])
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage','lastMessageAt','updatedAt','lastSenderId','typing','disappearingAfterSeconds'])
           || (('adminIds' in resource.data) && request.auth.uid in resource.data.adminIds
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','adminIds','title','updatedAt']))
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds','updatedAt'])
