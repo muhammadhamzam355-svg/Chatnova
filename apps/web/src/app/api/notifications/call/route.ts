@@ -1,4 +1,5 @@
 import { getMessaging } from 'firebase-admin/messaging';
+import type { DocumentReference } from 'firebase-admin/firestore';
 import { NextResponse } from 'next/server';
 import { adminAuth, adminDb, verifyBearer } from '@/lib/firebase-admin';
 
@@ -42,7 +43,7 @@ export async function POST(request: Request) {
     ]);
     let sent = 0;
     let failed = 0;
-    const staleRefs = [];
+    const staleRefs: DocumentReference[] = [];
     const messaging = getMessaging(adminAuth().app);
     for (let offset = 0; offset < registrations.length; offset += 500) {
       const chunk = registrations.slice(offset, offset + 500);
