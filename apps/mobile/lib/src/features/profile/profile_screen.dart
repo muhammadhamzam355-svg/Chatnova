@@ -26,6 +26,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'bio': bio.text.trim(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      await FirebaseFirestore.instance.collection('publicProfiles').doc(uid).set({
+        'displayName': displayName.text.trim(), 'bio': bio.text.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
       await FirebaseAuth.instance.currentUser?.updateDisplayName(displayName.text.trim());
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated.')));
     } on FirebaseException catch (e) {
