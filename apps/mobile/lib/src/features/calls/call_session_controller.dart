@@ -178,8 +178,14 @@ class CallSessionController {
   Future<void> addLocalCandidate(RTCIceCandidate candidate) async {
     final id = callId;
     if (id == null || _cleaningUp) return;
-    final data = await client.createIceCandidate(candidate);
-    if (data != null && callId == id && !_cleaningUp) {
+    final candidateValue = candidate.candidate;
+    if (candidateValue == null || candidateValue.isEmpty) return;
+    final data = <String, dynamic>{
+      'candidate': candidateValue,
+      'sdpMid': candidate.sdpMid,
+      'sdpMLineIndex': candidate.sdpMLineIndex,
+    };
+    if (callId == id && !_cleaningUp) {
       await signaling.addIceCandidate(id, data);
     }
   }
