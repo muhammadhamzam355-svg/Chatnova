@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 /// Local-only preview account. It never creates a Firebase user or calls an API.
 class DemoModeApp extends StatelessWidget {
@@ -24,6 +25,7 @@ class _DemoLoginScreenState extends State<DemoLoginScreen> {
   String? error;
   @override void dispose() { email.dispose(); password.dispose(); super.dispose(); }
   void login() {
+    if (!kDebugMode) { setState(() => error = 'Demo account sirf debug/testing build mein available hai.'); return; }
     setState(() { busy = true; error = null; });
     final valid = email.text.trim().toLowerCase() == 'unknown@gmail.com' && password.text == 'freeaccount';
     if (valid) {
