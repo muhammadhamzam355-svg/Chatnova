@@ -1,39 +1,18 @@
-# ChatNova Mobile — Phase 1
+# ChatNova Mobile
 
-Flutter Android-first application foundation.
+Flutter Android-first client. Current source includes the premium five-tab UI, local conversation preview, Firebase-backed direct-chat repository, social repository primitives, call signaling data access, and device-token registration.
 
-## Included in Phase 1
-- Material 3 responsive entry, adaptive max-width auth/profile layouts, and light/dark themes.
-- Original ChatNova vector brand mark.
-- Firebase Email/Password registration and login.
-- Email verification gate, resend verification, and password reset.
-- Google Sign-In via Firebase Authentication.
-- Required unique @username reservation using a Firestore transaction.
-- Editable display name and bio, profile screen, sign-out.
-- Firestore security rules and GitHub Actions static analysis/test workflow.
+## Environment setup
+1. Install the Flutter SDK compatible with the package constraints.
+2. Configure a Firebase project for Android and generate platform options using FlutterFire CLI.
+3. Enable the required Firebase products and deploy the Firestore rules.
+4. Configure Google OAuth credentials and Android SHA fingerprints when enabling Google sign-in.
+5. Supply storage credentials only to a trusted server-side signing endpoint; never put Backblaze B2 master keys in this app.
 
-## Requirements
-- Flutter stable with Dart SDK >= 3.4
-- Firebase project
-- Android app registered in Firebase Console
-- Firebase Authentication: enable Email/Password and Google providers
-- Cloud Firestore database
-
-## Android/Firebase setup
-1. From this directory, create the Android platform scaffold if it does not exist: `flutter create . --platforms android`.
-2. In Firebase Console, add an Android app using the application ID configured in `android/app/build.gradle` (recommended: `com.chatnova.app`).
-3. Download `google-services.json` into `android/app/`. Do not commit private service-account keys.
-4. Apply the Google Services Gradle plugin using the current FlutterFire Android setup instructions for your Gradle template. Register the app's SHA-1/SHA-256 fingerprints in Firebase for Google Sign-In.
-5. Enable Email/Password and Google in Firebase Authentication.
-6. Ensure Google OAuth consent/configuration is completed for the Android app. For production, configure the correct package name and signing fingerprints.
-7. From this directory run `flutter pub get`, then `flutter run`.
-8. From repository root deploy rules/indexes with Firebase CLI: `firebase deploy --only firestore:rules,firestore:indexes`.
-
-## Firebase rules
-Rules require a verified Firebase Auth token before username reservation and profile creation. The username and user profile documents must be written in the same transaction. Usernames are immutable in this phase; account deletion and username release are intentionally not exposed.
-
-## GitHub Actions
-The workflow at `.github/workflows/flutter-ci.yml` runs dependency resolution, Dart formatting, Flutter analysis, and widget/unit tests on relevant pushes and pull requests. The workflow result must be checked on GitHub after the first run.
-
-## Configuration and validation limits
-This repository does not contain your Firebase project configuration or signing credentials. Never paste private keys into chat or commit them. Until you add your Firebase Android configuration, a real Android Firebase sign-in/build cannot be verified. CI is configured but a passing run is not assumed.
+## Important implementation boundaries
+- Conversation screen preview currently uses local in-memory sample messages; connect it to ChatRepository before treating it as live messaging.
+- Call signaling repository stores signaling documents only. It is not a complete WebRTC media engine and requires a WebRTC client, permissions, and ICE/TURN infrastructure.
+- Device token registration requires firebase_messaging to be included and configured in the package before use.
+- Story and community repository methods require matching Firestore rules and indexes before production use.
+- Firebase Auth setup and Flutter/web analyzers are intentionally deferred as requested.
+- Media library / in-app file library features are intentionally excluded for now.
