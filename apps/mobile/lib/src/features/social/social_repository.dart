@@ -30,6 +30,8 @@ class SocialRepository {
     return ref.id;
   }
 
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchCommunities() => _communities.orderBy('createdAt', descending: true).limit(100).snapshots();
+
   Stream<QuerySnapshot<Map<String, dynamic>>> watchRecentStories() =>
       _stories.where('expiresAt', isGreaterThan: Timestamp.now())
         .orderBy('expiresAt').orderBy('createdAt', descending: true).limit(100).snapshots();
