@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -31,8 +32,18 @@ class _ConversationScreenState extends State<ConversationScreen> {
     _LocalMessage('Doing well, thanks! ✨', false, '2:14 PM'),
   ];
   bool _sending = false;
+  bool _readReceiptsEnabled = true;
   bool _uploading = false;
   String? _error;
+  @override void initState() { super.initState(); _loadPrivacy(); }
+  Future<void> _loadPrivacy() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final snapshot = await FirebaseFirestore.instance.collection('users').doc(uid).collection('settings').doc('privacy').get();
+      if (mounted) setState(() => _readReceiptsEnabled = snapshot.data()?['readReceipts'] as bool? ?? true);
+    } catch (_) {}
+  }
   @override void dispose() { _controller.dispose(); _scroll.dispose(); super.dispose(); }
 
   Future<void> _send() async {
@@ -119,7 +130,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
               final messages = snapshot.data!;
               final currentUid = FirebaseAuth.instance.currentUser?.uid;
               for (final message in messages) {
-                if (message.senderId != currentUid && !message.readBy.contains(currentUid)) {
+                if (_readReceiptsEnabled && message.senderId != currentUid && !message.readBy.contains(currentUid)) {
                   WidgetsBinding.instance.addPostFrameCallback((_) {
                     _repository.markRead(widget.conversationId!, message.id).catchError((_) {});
                   });
