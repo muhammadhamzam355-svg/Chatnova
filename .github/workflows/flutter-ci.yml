@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'apps/mobile/**'
+      - 'firebase/**'
+      - 'firebase.json'
       - '.github/workflows/flutter-ci.yml'
   pull_request:
     branches: [main]
