@@ -20,8 +20,14 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate missing Flutter Android wrapper files
-        run: flutter create --platforms=android --project-name chatnova --org com.chatnova .
+      - name: Validate API base URL
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url }}
+        run: |
+          case "$API_BASE_URL" in
+            https://*) ;;
+            *) echo "api_base_url must use HTTPS."; exit 1 ;;
+          esac
       - name: Configure Firebase Android app
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
