@@ -14,4 +14,11 @@ class PushNotificationService {
    headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},
    body:jsonEncode({'conversationId':conversationId,'messageId':messageId}));
  }
+ Future<void> notifyCall({required String callId}) async {
+  if(apiBaseUrl.trim().isEmpty)return;
+  final user=_auth.currentUser;if(user==null)return;
+  final token=await user.getIdToken();
+  await _client.post(Uri.parse('${apiBaseUrl.replaceAll(RegExp(r'/), '')}/api/notifications/call'),
+   headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},body:jsonEncode({'callId':callId}));
+ }
 }
