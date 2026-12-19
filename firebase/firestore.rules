@@ -40,7 +40,18 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid','username','displayName','photoUrl','bio','createdAt'])
         && request.resource.data.uid == uid
         && request.resource.data.username is string
-        && request.resource.data.username.matches('^[a-z0-9_]{3,20}
+        && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;
+      allow update: if owner(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.username == resource.data.username
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoUrl','bio','updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 160;
+      allow delete: if false;
+    }
 
     match /usernames/{username} {
       allow read: if signedIn();
