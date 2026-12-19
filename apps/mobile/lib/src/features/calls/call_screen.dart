@@ -25,7 +25,7 @@ class _CallScreenState extends State<CallScreen>{
  }
  @override void dispose(){_session.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>Scaffold(
-  background:const Color(0xFF11121C),
+  backgroundColor:const Color(0xFF11121C),
   appBar:AppBar(backgroundColor:Colors.transparent,foregroundColor:Colors.white,title:Text(widget.video?'Video call':'Voice call')),
   body:SafeArea(child:Column(children:[
    Expanded(child:Stack(fit:StackFit.expand,children:[
