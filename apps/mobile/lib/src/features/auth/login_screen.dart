@@ -21,4 +21,4 @@ class _LoginScreenState extends State<LoginScreen> {
  const SizedBox(height:12),OutlinedButton.icon(onPressed:busy?null:google,icon:const Icon(Icons.g_mobiledata_rounded,size:28),label:const Text('Continue with Google')),
  TextButton(onPressed:()=>context.go('/signup'),child:const Text('Create an account')),
  if(kDebugMode) OutlinedButton.icon(onPressed:busy?null:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const DemoModeApp())),icon:const Icon(Icons.science_outlined),label:const Text('Try local demo account')),
-]))))));
+])))));
