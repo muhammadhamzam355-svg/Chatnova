@@ -10,9 +10,11 @@ class _UsernameScreenState extends State<UsernameScreen>{
   final value=name.text.trim().toLowerCase().replaceAll('@','');
   if(!RegExp(r'^[a-z0-9_]{3,20}$').hasMatch(value)){setState(()=>message='Use 3–20 letters, numbers or underscores.');return;}
   final user=FirebaseAuth.instance.currentUser;if(user==null)return;
-  setState(()=>{busy=true,message=null});
+  setState(() { busy=true; message=null; });
   try{
-   final db=FirebaseFirestore.instance, usernameRef=db.collection('usernames').doc(value), userRef=db.collection('users').doc(user.uid);
+   final db=FirebaseFirestore.instance;
+   final usernameRef=db.collection('usernames').doc(value);
+   final userRef=db.collection('users').doc(user.uid);
    await db.runTransaction((tx)async{
     final existing=await tx.get(usernameRef);if(existing.exists)throw StateError('Username already taken.');
     tx.set(usernameRef,{'uid':user.uid,'createdAt':FieldValue.serverTimestamp()});
@@ -25,8 +27,8 @@ class _UsernameScreenState extends State<UsernameScreen>{
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Choose username')),
  body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440),
  child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
- Text('Your unique identity',style:Theme.of(context).textTheme.headlineSmall),
- const SizedBox(height:18),TextField(controller:name,decoration:const InputDecoration(prefixText:'@',labelText:'Username')),
+ Text('Your unique identity',style:Theme.of(context).textTheme.headlineSmall),const SizedBox(height:18),
+ TextField(controller:name,decoration:const InputDecoration(prefixText:'@',labelText:'Username')),
  if(message!=null)Text(message!,style:TextStyle(color:Theme.of(context).colorScheme.error)),
  const SizedBox(height:18),SizedBox(width:double.infinity,child:FilledButton(onPressed:busy?null:reserve,child:Text(busy?'Checking…':'Continue'))),
  ]))))));
