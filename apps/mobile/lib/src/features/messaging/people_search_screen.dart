@@ -22,7 +22,7 @@ class _PeopleSearchScreenState extends State<PeopleSearchScreen> {
       Expanded(child: _controller.text.trim().isEmpty
         ? const Center(child: Text('Enter a username to find people.'))
         : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance.collection('users').orderBy('username')
+          stream: FirebaseFirestore.instance.collection('publicProfiles').orderBy('username')
             .startAt([_controller.text.trim().toLowerCase()])
             .endAt(['${_controller.text.trim().toLowerCase()}\uf8ff']).limit(30).snapshots(),
           builder: (context, snapshot) {
