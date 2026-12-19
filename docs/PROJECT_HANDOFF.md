@@ -158,6 +158,71 @@ There are two separate systems:
 
 The current WebRTC client has a basic public STUN fallback. STUN alone cannot guarantee calls across carrier-grade NAT, restrictive Wi-Fi or firewalls. Production calling needs a reliable TURN service, server-issued short-lived TURN credentials, network/device testing, lifecycle handling and abuse/rate controls. Never hard-code long-lived TURN secrets in the app.
 
+### 3.8 TURN relay with Coturn (voice/video reliability)
+
+Coturn is the recommended self-hosted TURN/STUN server for ChatNova. Coturn is free and open-source software; running it still requires a reachable server, public network bandwidth and operational maintenance. A VPS, cloud bandwidth or a static public IP may cost money. Do not describe the hosted service as automatically free or unlimited.
+
+**Current implementation status (must remain explicit):**
+- `WebRtcCallClient` accepts an optional `iceServers` list.
+- If no list is injected, it currently uses only the public Google STUN server.
+- Firestore signaling stores offers, answers and ICE candidates.
+- There is not yet a production Coturn deployment, TURN-credential issuing API, or app-side secure credential-fetch flow. Adding Coturn documentation does not mean TURN is configured or calls are production-ready.
+
+**Recommended call connection strategy:**
+1. The app obtains short-lived ICE server configuration from an authenticated HTTPS backend endpoint.
+2. The backend authenticates the Firebase ID token and returns TURN URLs plus temporary username/credential values.
+3. The app passes those values into `WebRtcCallClient(iceServers: ...)` before `initialize()`.
+4. WebRTC tries direct connectivity where possible (STUN/host/srflx candidates) and uses TURN relay when direct paths fail.
+5. Keep signaling in Firestore; Coturn relays media packets only when selected by ICE. Coturn is not a replacement for Firebase signaling.
+
+**Coturn deployment checklist:**
+- Provision a maintained Linux server with a stable public IP or DNS name.
+- Install Coturn from the operating system's trusted package repository, or deploy a pinned, maintained container image.
+- Configure a dedicated TURN hostname, for example `turn.example.com`, with valid TLS certificates if using TURN over TLS.
+- Configure the external/public IP mapping correctly when the server is behind NAT.
+- Configure a bounded UDP relay port range and allow the required listener and relay ports in both the host firewall and cloud firewall/security group.
+- Support UDP and TCP listeners; offer TURN/TLS (commonly on TCP 5349) for networks that block ordinary UDP. Confirm the exact ports chosen in the deployment configuration.
+- Use authenticated TURN with a shared secret and time-limited REST credentials. Do not enable anonymous/open relay access and do not expose the shared secret to the mobile app.
+- Restrict management access, apply OS/security updates, monitor allocation count, bandwidth and errors, and configure log rotation.
+- Test from separate real devices on Wi-Fi and cellular networks, including restrictive NAT/firewall conditions.
+
+**Credential security model:**
+- Store the Coturn shared secret only in the backend deployment secret store (for example, a server environment variable such as `TURN_SHARED_SECRET`). Never commit it or place it in Flutter `--dart-define`, app assets, Firestore documents or client-visible configuration.
+- Add an authenticated backend route (for example, `GET /api/calls/ice-servers`) that verifies the Firebase ID token and issues Coturn's time-limited REST username and HMAC credential. The exact username expiry format and HMAC algorithm must match the deployed Coturn `use-auth-secret` configuration.
+- Return only ICE server URLs, temporary username and temporary credential to the requesting signed-in client. Use a short expiry appropriate for call setup and refresh credentials for later calls; never return the shared secret.
+- Apply per-user/IP rate limits and avoid logging credentials or full authorization headers.
+- The client must fetch configuration before creating the peer connection and inject it into `WebRtcCallClient`. Handle endpoint failure safely and report that TURN is unavailable; do not silently claim relay coverage.
+
+**Example configuration shape (placeholders only):**
+
+~~~yaml
+# Illustrative coturn configuration; validate directives against the installed version.
+listening-port=3478
+tls-listening-port=5349
+fingerprint
+use-auth-secret
+static-auth-secret=REPLACE_WITH_A_LONG_RANDOM_SERVER_SECRET
+realm=turn.example.com
+external-ip=YOUR_PUBLIC_IP
+min-port=49160
+max-port=49200
+no-cli
+no-multicast-peers
+no-loopback-peers
+# Configure certificate-file and pkey-file for TURN/TLS.
+# Configure logging and relay-ip according to the host/network topology.
+~~~
+
+Do not copy the placeholder secret or public IP literally. Keep the relay port range aligned with firewall rules and the server's capacity. Review Coturn's current configuration documentation for version-specific options before deployment.
+
+**Acceptance tests before production:**
+- TURN credentials are unavailable without a valid Firebase ID token.
+- Expired credentials stop authorizing new TURN allocations.
+- No client bundle, APK, source map, log or Firestore record contains the shared secret.
+- A test call succeeds with relay candidates when direct peer connectivity is deliberately unavailable in a controlled test network.
+- Audio, video, mute, camera switching, call end/reconnect and background/foreground transitions are tested on multiple Android devices and networks.
+- Monitor relay bandwidth and cost; video relay can consume substantial outbound traffic.
+
 ## 4. How the website works
 
 The web workspace is a Next.js application in apps/web.
@@ -277,6 +342,12 @@ flutter build apk --release \
 
 The Android Firebase config file apps/mobile/android/app/google-services.json must match package ID com.chatnova.app. It is supplied by the owner. The release workflow expects the GitHub secret GOOGLE_SERVICES_JSON_BASE64.
 
+### TURN server configuration (backend only)
+
+When Coturn is deployed, add its secret to the web server's environment configuration (for example, `TURN_SHARED_SECRET`) and keep the TURN hostname/URLs in server configuration. These are not present in the current `.env.example` because the credential endpoint and deployment are not implemented yet. Update `apps/web/.env.example` only when the endpoint is added, documenting which values are public configuration and which are secrets.
+
+The mobile app must receive only short-lived TURN credentials from the authenticated backend endpoint. Never add `TURN_SHARED_SECRET` to mobile build arguments, Dart constants or a checked-in file.
+
 ### Secret handling rules
 
 - Never ask the user to paste private keys into chat or commit them to the repository.
@@ -362,7 +433,7 @@ The following are known from the current repository documentation/code and must 
 - Owner-specific Firebase project, Android config, OAuth clients and production credentials still need to be supplied and verified.
 - B2 bucket, CORS, private access policy, lifecycle and deployment environment need real integration tests.
 - Actual uploaded object size/type should be verified server-side after upload; current presign route checks client-declared metadata.
-- Reliable WebRTC needs TURN, short-lived credentials and real mobile network testing.
+- Reliable WebRTC needs a deployed TURN relay (Coturn is the preferred self-hosted option), a protected short-lived credential endpoint, app-side ICE-server injection and real mobile network testing. The current client still defaults to STUN only; see section 3.8.
 - FCM token refresh and invalid-token cleanup need hardening.
 - Admin token-entry UI should be replaced with a secure trusted admin session before public deployment.
 - Group management, richer media types, channels, disappearing-message cleanup, moderation operations and account deletion need end-to-end hardening.
@@ -386,10 +457,11 @@ Follow this order and keep changes reviewable.
 5. **Configure Firebase test project:** Auth providers, Android app registration, SHA fingerprints, Firestore, indexes, rules, FCM and App Check. Never fabricate credentials.
 6. **Configure web backend:** Vercel environment variables, Firebase Admin service account, B2 S3 endpoint/region/bucket/key and allowed CORS origins.
 7. **Test APIs:** valid/expired/missing/unauthorized tokens, unverified email, non-member media download, wrong sender/call owner, invalid MIME/size, admin and non-admin access.
-8. **Test user journeys:** two real accounts on separate devices; verification, username reservation, direct/group chat, read receipts, upload/download, notifications, stories/community, block/report and calls.
-9. **Security review:** Firestore rules, server authorization, object ownership, private bucket policy, secrets, rate limits, logging, abuse prevention and data retention.
-10. **Update docs:** when routes, schemas, env variables, commands or deployment steps change, update this guide and the closest module README in the same change.
-11. **Verify CI:** inspect job steps/logs, fix failures, rerun and report exact run URL and conclusion. Never claim a successful build without a completed green run.
+8. **Set up and test TURN:** deploy Coturn with authenticated time-limited credentials, add the protected ICE-server API, wire its response into the WebRTC client, and verify relay candidates on restrictive networks. Never expose the shared secret.
+9. **Test user journeys:** two real accounts on separate devices; verification, username reservation, direct/group chat, read receipts, upload/download, notifications, stories/community, block/report and calls.
+10. **Security review:** Firestore rules, server authorization, object ownership, private bucket policy, secrets, rate limits, logging, abuse prevention and data retention.
+11. **Update docs:** when routes, schemas, env variables, commands or deployment steps change, update this guide and the closest module README in the same change.
+12. **Verify CI:** inspect job steps/logs, fix failures, rerun and report exact run URL and conclusion. Never claim a successful build without a completed green run.
 
 ### Rules for AI assistants
 
