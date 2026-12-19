@@ -223,6 +223,44 @@ Do not copy the placeholder secret or public IP literally. Keep the relay port r
 - Audio, video, mute, camera switching, call end/reconnect and background/foreground transitions are tested on multiple Android devices and networks.
 - Monitor relay bandwidth and cost; video relay can consume substantial outbound traffic.
 
+### 3.9 Zero-budget calling plan (no paid hosting)
+
+**Owner constraint:** ChatNova must support development and initial testing without buying a VPS, TURN hosting, a domain, paid API access or other paid infrastructure. Do not assume the owner can pay for hosting or bandwidth. The initial call architecture must therefore avoid requiring a self-hosted Coturn server.
+
+**Chosen initial architecture:**
+- **1-to-1 audio and video media:** WebRTC peer-to-peer (P2P).
+- **ICE discovery:** public STUN only, using the existing STUN fallback in `WebRtcCallClient`.
+- **Call signaling:** existing Firestore call documents, offers/answers and ICE candidate subcollections.
+- **Incoming-call notification:** existing FCM / Next.js call notification flow, where configured.
+- **No TURN relay in the initial zero-budget release.** Do not add a paid TURN provider or create a billable resource without the owner's explicit approval.
+
+**How it works:**
+1. Caller creates the call record in Firestore and publishes an offer.
+2. Callee receives the call state/notification and publishes an answer.
+3. Both clients exchange ICE candidates through Firestore.
+4. WebRTC attempts to establish a direct connection between the two devices. Audio/video then flows peer-to-peer rather than through the Next.js website or Firestore.
+5. Firestore is used for signaling and call state only; it does not carry the audio/video stream.
+
+**Important limitations:**
+- STUN-only P2P is not reliable on every carrier network, restrictive Wi-Fi, symmetric NAT or firewall. Some users may be unable to connect until a TURN relay is available.
+- Do not promise 100% call connectivity, guaranteed call quality or universal network compatibility with STUN-only calling.
+- Direct P2P can expose network-address information to the other call participant as part of connectivity. Review the privacy implications and explain them in the product's privacy information before public launch.
+- Firebase free quotas and policies can change and are not unlimited. Monitor Firestore reads/writes, FCM usage and any deployed web hosting limits. Do not describe the entire service as unlimited free hosting.
+- Group calls are out of scope for this initial 1-to-1 P2P plan; a scalable group-call architecture generally needs an SFU or equivalent media infrastructure.
+
+**Implementation requirements:**
+- Keep the current injectable `iceServers` support in `WebRtcCallClient` so a TURN service can be added later without redesigning call signaling.
+- Keep the STUN fallback configurable and avoid hard-coding secrets (public STUN URLs are not credentials).
+- Ensure offer/answer and ICE candidate listeners are cleaned up on accept, reject, hang-up, timeout and sign-out.
+- Handle ICE connection state changes, permission denial, camera/microphone unavailable, network changes, call timeout and reconnect UI.
+- Test two physical Android devices, first on the same Wi-Fi and then on separate Wi-Fi/mobile networks. Record success/failure by network type; a successful same-Wi-Fi test alone is insufficient.
+- Test audio-only and video calls, mute/unmute, camera enable/disable, camera switch, speaker route, app background/foreground, reject, busy, missed call and hang-up.
+- Do not treat emulator-only tests as proof of real-network connectivity.
+
+**Upgrade path if funding becomes available:** deploy Coturn or select a suitable managed TURN service, issue short-lived credentials from an authenticated backend endpoint, inject those ICE servers into the existing WebRTC client, and test relay connectivity. Section 3.8 describes the Coturn option. Any hosted TURN service, bandwidth, quota or overage must be reviewed for cost before enabling it.
+
+**Status:** This is the selected no-paid-hosting design for initial 1-to-1 calling. It is not evidence that every call path is already implemented or tested. Verify the current source, add/complete the required call UX and lifecycle handling, and run real-device network tests before calling it release-ready.
+
 ## 4. How the website works
 
 The web workspace is a Next.js application in apps/web.
@@ -433,7 +471,7 @@ The following are known from the current repository documentation/code and must 
 - Owner-specific Firebase project, Android config, OAuth clients and production credentials still need to be supplied and verified.
 - B2 bucket, CORS, private access policy, lifecycle and deployment environment need real integration tests.
 - Actual uploaded object size/type should be verified server-side after upload; current presign route checks client-declared metadata.
-- Reliable WebRTC needs a deployed TURN relay (Coturn is the preferred self-hosted option), a protected short-lived credential endpoint, app-side ICE-server injection and real mobile network testing. The current client still defaults to STUN only; see section 3.8.
+- The initial zero-budget call plan is 1-to-1 WebRTC P2P with STUN only and no paid TURN hosting; it cannot connect on every network. See section 3.9. TURN/Coturn remains a future optional upgrade, not a prerequisite for the initial budget-constrained implementation; see section 3.8.
 - FCM token refresh and invalid-token cleanup need hardening.
 - Admin token-entry UI should be replaced with a secure trusted admin session before public deployment.
 - Group management, richer media types, channels, disappearing-message cleanup, moderation operations and account deletion need end-to-end hardening.
@@ -457,7 +495,7 @@ Follow this order and keep changes reviewable.
 5. **Configure Firebase test project:** Auth providers, Android app registration, SHA fingerprints, Firestore, indexes, rules, FCM and App Check. Never fabricate credentials.
 6. **Configure web backend:** Vercel environment variables, Firebase Admin service account, B2 S3 endpoint/region/bucket/key and allowed CORS origins.
 7. **Test APIs:** valid/expired/missing/unauthorized tokens, unverified email, non-member media download, wrong sender/call owner, invalid MIME/size, admin and non-admin access.
-8. **Set up and test TURN:** deploy Coturn with authenticated time-limited credentials, add the protected ICE-server API, wire its response into the WebRTC client, and verify relay candidates on restrictive networks. Never expose the shared secret.
+8. **Calling plan:** for the current zero-budget release, implement and test 1-to-1 P2P with STUN only as described in section 3.9; clearly document that some networks will fail. Only set up TURN/Coturn later if funding and explicit owner approval are available. Never expose a TURN shared secret.
 9. **Test user journeys:** two real accounts on separate devices; verification, username reservation, direct/group chat, read receipts, upload/download, notifications, stories/community, block/report and calls.
 10. **Security review:** Firestore rules, server authorization, object ownership, private bucket policy, secrets, rate limits, logging, abuse prevention and data retention.
 11. **Update docs:** when routes, schemas, env variables, commands or deployment steps change, update this guide and the closest module README in the same change.
