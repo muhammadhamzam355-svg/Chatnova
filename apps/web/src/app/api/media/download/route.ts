@@ -14,7 +14,7 @@ export async function GET(request:Request){
   if(!conversation.exists||!members?.includes(token.uid))return NextResponse.json({error:'Not found'},{status:404});
   const message=await db.collection('conversations').doc(conversationId).collection('messages').doc(messageId).get();
   const data=message.data(),key=data?.storageKey as string|undefined;
-  if(!message.exists||!key||data?.deleted===true)return NextResponse.json({error:'Media not found'},{status:404});
+  if(!message.exists||!key||data?.deleted===true||!key.startsWith(`users/${String(data?.senderId ?? '')}/uploads/`))return NextResponse.json({error:'Media not found'},{status:404});
   const config=storageConfig();
   const signed=await getSignedUrl(storageClient(),new GetObjectCommand({Bucket:config.bucket,Key:key}),{expiresIn:120});
   return NextResponse.json({downloadUrl:signed,expiresIn:120});
