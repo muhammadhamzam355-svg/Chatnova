@@ -55,12 +55,17 @@ class ChatRepository {
     if (clean.isEmpty || clean.length > 10000) throw ArgumentError('Message must contain 1–10000 characters.');
     final uid = _uid;
     final conversation = _conversations.doc(conversationId);
+    final conversationSnapshot = await conversation.get();
+    final expirySeconds = conversationSnapshot.data()?['disappearingAfterSeconds'] as int?;
+    final expiresAt = expirySeconds != null && expirySeconds > 0
+        ? Timestamp.fromDate(DateTime.now().add(Duration(seconds: expirySeconds))) : null;
     final message = conversation.collection('messages').doc();
     final batch = _db.batch();
     batch.set(message, {
       'conversationId': conversationId, 'senderId': uid, 'text': clean, 'kind': 'text',
       'createdAt': FieldValue.serverTimestamp(), 'deliveredTo': [], 'readBy': [uid],
       'replyToId': replyToId, 'edited': false, 'deleted': false,
+      if (expiresAt != null) 'expiresAt': expiresAt,
     });
     batch.update(conversation, {
       'lastMessage': clean, 'lastMessageAt': FieldValue.serverTimestamp(),
