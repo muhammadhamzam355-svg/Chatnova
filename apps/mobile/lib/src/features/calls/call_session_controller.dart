@@ -14,7 +14,6 @@ class CallSessionController {
 
   Future<String> start({required String recipientUid,required bool video}) async {
     client.onIceCandidate = addLocalCandidate;
-    client.onIceCandidate = addLocalCandidate;
     await client.initialize(video:video);
     final id=await signaling.createCall(recipientUid:recipientUid,kind:video?CallKind.video:CallKind.audio);
     callId=id;
@@ -32,6 +31,7 @@ class CallSessionController {
   }
 
   Future<void> accept({required String id,required Map<String,dynamic> offer,required bool video}) async {
+    client.onIceCandidate = addLocalCandidate;
     await client.initialize(video:video);
     callId=id;
     await client.applyRemoteDescription(offer);
