@@ -9,6 +9,7 @@ import '../profile/profile_screen.dart';
 import '../profile/privacy_settings_screen.dart';
 import '../calls/call_signaling_repository.dart';
 import '../calls/call_screen.dart';
+import '../social/social_repository.dart';
 
 const _people = <_Person>[
   _Person('Ayesha Khan', 'Typing...', '2:14 PM', 'AK', Color(0xFFF1A4B7), 2, true),
@@ -63,8 +64,8 @@ class _HomeScreenState extends State<HomeScreen> {
           if (_tab == 0) IconButton(onPressed: () => setState(() => _searching = !_searching),
             icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded)),
           if (_tab == 0) IconButton(onPressed: () => _showNewChat(context), icon: const Icon(Icons.add_comment_outlined)),
-          if (_tab == 1) IconButton(onPressed: () {}, icon: const Icon(Icons.camera_alt_outlined)),
-          if (_tab == 2) IconButton(onPressed: () {}, icon: const Icon(Icons.add_rounded)),
+          if (_tab == 1) IconButton(onPressed: () => _createStory(context), icon: const Icon(Icons.camera_alt_outlined)),
+          if (_tab == 2) IconButton(onPressed: () => _createCommunity(context), icon: const Icon(Icons.add_rounded)),
           if (_tab == 3) IconButton(onPressed: () {}, icon: const Icon(Icons.tune_rounded)),
         ],
       ),
@@ -81,6 +82,38 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _createStory(BuildContext context) async {
+    final controller = TextEditingController();
+    final text = await showDialog<String>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Create text update'),
+      content: TextField(controller: controller, maxLength: 500, maxLines: 4, decoration: const InputDecoration(hintText: 'What would you like to share?')),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('Share'))],
+    ));
+    controller.dispose();
+    if (text == null || text.trim().isEmpty) return;
+    try { await SocialRepository().publishTextStory(text); }
+    catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Update publish nahi ho saki.'))); }
+  }
+
+  Future<void> _createCommunity(BuildContext context) async {
+    final name = TextEditingController(), description = TextEditingController();
+    final result = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Create community'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: name, maxLength: 60, decoration: const InputDecoration(labelText: 'Community name')),
+        TextField(controller: description, maxLength: 500, maxLines: 3, decoration: const InputDecoration(labelText: 'Description')),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Create'))],
+    ));
+    if (result == true) {
+      try { await SocialRepository().createCommunity(name: name.text, description: description.text); }
+      catch (_) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Community create nahi ho saki.'))); }
+    }
+    name.dispose(); description.dispose();
   }
 
   void _showNewChat(BuildContext context) {
@@ -199,48 +232,50 @@ class _ChatTile extends StatelessWidget {
 class _UpdatesPage extends StatelessWidget {
   const _UpdatesPage();
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
-    const _SectionHeading('Stories', trailing: 'View archive'),
-    const SizedBox(height: 16),
-    SizedBox(height: 112, child: ListView(scrollDirection: Axis.horizontal, children: const [
-      _StoryAvatar(name: 'My Story', initials: '+', color: Color(0xFF5B45E8), own: true),
-      _StoryAvatar(name: 'Ayesha', initials: 'AK', color: Color(0xFFE89BAF)),
-      _StoryAvatar(name: 'Ali Raza', initials: 'AR', color: Color(0xFF3288D9)),
-      _StoryAvatar(name: 'Sara', initials: 'SA', color: Color(0xFFB58AE8)),
-      _StoryAvatar(name: 'Hamza', initials: 'HK', color: Color(0xFF42A98C)),
-    ])),
-    const SizedBox(height: 18),
-    const _SectionHeading('Recent updates'),
-    const SizedBox(height: 12),
-    const _UpdateCard(name: 'Ayesha Khan', time: '2 hours ago', initials: 'AK', color: Color(0xFFE89BAF), caption: 'A beautiful day ✨'),
-    const _UpdateCard(name: 'Ali Raza', time: 'Yesterday', initials: 'AR', color: Color(0xFF3288D9), caption: 'Weekend moments 🌄'),
-  ]);
+  Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+    stream: SocialRepository().watchRecentStories(),
+    builder: (context, snapshot) => ListView(padding: const EdgeInsets.all(18), children: [
+      const _SectionHeading('Stories', trailing: '24 hours'),
+      const SizedBox(height: 14),
+      if (snapshot.hasError) const Text('Updates load nahi ho sakin.'),
+      if (!snapshot.hasData && !snapshot.hasError) const Center(child:CircularProgressIndicator()),
+      if (snapshot.hasData && snapshot.data!.docs.isEmpty) const Text('Abhi koi updates nahi. Camera icon se apni update share karein.',style:TextStyle(color:AppTheme.muted)),
+      ...?snapshot.data?.docs.map((doc) {
+        final data=doc.data();
+        final owner=data['ownerId'] as String? ?? '';
+        return FutureBuilder<DocumentSnapshot<Map<String,dynamic>>>(
+          future:FirebaseFirestore.instance.collection('publicProfiles').doc(owner).get(),
+          builder:(context,profile){
+            final p=profile.data?.data()??const <String,dynamic>{};
+            final name=p['displayName'] as String? ?? p['username'] as String? ?? 'ChatNova user';
+            return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Row(children:[const CircleAvatar(child:Icon(Icons.person)),const SizedBox(width:10),Expanded(child:Text(name,style:const TextStyle(fontWeight:FontWeight.w800))),const Text('Story',style:TextStyle(color:AppTheme.brand,fontSize:11))]),
+              const SizedBox(height:12),Text(data['text'] as String? ?? 'Shared a moment',style:const TextStyle(fontSize:15)),
+            ])));
+          });
+      }),
+    ]),
+  );
 }
 
 class _CommunitiesPage extends StatelessWidget {
   const _CommunitiesPage();
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
-    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(24), gradient: const LinearGradient(colors: [Color(0xFFE8F0FF), Color(0xFFF0E9FF)])),
-      child: Column(children: [
-        Container(width: 62, height: 62, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
-          child: const Icon(Icons.hub_rounded, color: AppTheme.brand, size: 34)),
-        const SizedBox(height: 12),
-        const Text('Explore Communities', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.ink)),
-        const SizedBox(height: 5),
-        const Text('Find your people and share what you love', style: TextStyle(color: Color(0xFF6E7183), fontSize: 12)),
-        const SizedBox(height: 15),
-        FilledButton(onPressed: () {}, child: const Text('Browse communities')),
-      ]),
-    ),
-    const SizedBox(height: 24),
-    const _SectionHeading('Your communities', trailing: 'See all'),
-    const SizedBox(height: 12),
-    const _CommunityTile(icon: Icons.memory_rounded, name: 'Tech Lovers', detail: '24K members', color: Color(0xFF2877D8)),
-    const _CommunityTile(icon: Icons.flight_takeoff_rounded, name: 'Travel Diaries', detail: '18K members', color: Color(0xFFE58C52)),
-    const _CommunityTile(icon: Icons.sports_esports_rounded, name: 'Gaming Zone', detail: '32K members', color: Color(0xFF8D68D8)),
-  ]);
+  Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(
+    stream:SocialRepository().watchCommunities(),
+    builder:(context,snapshot)=>ListView(padding:const EdgeInsets.all(18),children:[
+      Container(padding:const EdgeInsets.all(22),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(colors:[Color(0xFFE8F0FF),Color(0xFFF0E9FF)])),
+       child:const Column(children:[Icon(Icons.hub_rounded,color:AppTheme.brand,size:40),SizedBox(height:12),Text('Explore Communities',style:TextStyle(fontSize:18,fontWeight:FontWeight.w900,color:AppTheme.ink)),SizedBox(height:5),Text('Create a space for people who share your interests',style:TextStyle(color:Color(0xFF6E7183),fontSize:12))])),
+      const SizedBox(height:22),const _SectionHeading('Discover communities'),
+      if(snapshot.hasError)const Text('Communities load nahi ho sakin.'),
+      if(!snapshot.hasData&&!snapshot.hasError)const Center(child:CircularProgressIndicator()),
+      if(snapshot.hasData&&snapshot.data!.docs.isEmpty)const Padding(padding:EdgeInsets.all(20),child:Text('Abhi koi community nahi. + se pehli community banayein.')),
+      ...?snapshot.data?.docs.map((doc){
+       final d=doc.data();final members=List<String>.from(d['memberIds']??const[]);final uid=FirebaseAuth.instance.currentUser?.uid;final joined=uid!=null&&members.contains(uid);
+       return Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.groups_rounded)),title:Text(d['name'] as String? ?? 'Community',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${members.length} members · ${d['description']??''}',maxLines:2,overflow:TextOverflow.ellipsis),trailing:TextButton(onPressed:joined?null:()async{try{await SocialRepository().joinCommunity(doc.id);}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Join nahi ho saka.')));}},child:Text(joined?'Joined':'Join'))));
+      }),
+    ]),
+  );
 }
 
 class _CallsPage extends StatelessWidget {
