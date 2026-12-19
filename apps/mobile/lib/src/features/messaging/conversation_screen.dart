@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import 'chat_message.dart';
 import 'chat_repository.dart';
+import '../calls/call_screen.dart';
 
 class ConversationScreen extends StatefulWidget {
   final String name, initials;
   final Color color;
-  final String? conversationId;
-  const ConversationScreen({super.key, required this.name, required this.initials, required this.color, this.conversationId});
+  final String? conversationId, peerUid;
+  const ConversationScreen({super.key, required this.name, required this.initials, required this.color, this.conversationId, this.peerUid});
   @override State<ConversationScreen> createState() => _ConversationScreenState();
 }
 class _ConversationScreenState extends State<ConversationScreen> {
@@ -66,8 +67,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
         ])),
       ]),
       actions: [
-        IconButton(onPressed: () {}, icon: const Icon(Icons.videocam_outlined)),
-        IconButton(onPressed: () {}, icon: const Icon(Icons.call_outlined)),
+        IconButton(onPressed: widget.peerUid == null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CallScreen(recipientUid: widget.peerUid!, recipientName: widget.name, video: true))), icon: const Icon(Icons.videocam_outlined)),
+        IconButton(onPressed: widget.peerUid == null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CallScreen(recipientUid: widget.peerUid!, recipientName: widget.name))), icon: const Icon(Icons.call_outlined)),
       ],
     ),
     body: Column(children: [
