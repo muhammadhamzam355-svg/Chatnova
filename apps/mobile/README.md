@@ -7,8 +7,8 @@ Android-first Flutter client with a custom blue/purple interface and five primar
 - Public profile search separated from private account documents.
 - Firestore-backed direct conversations, group creation, live message streams, text sending, edit/delete repository methods, read receipt repository methods and typing state primitives.
 - Gallery/camera/document/audio file selection with authenticated B2 presigned uploads.
-- Stories and community create/join flows.
-- Privacy settings, block/report repository methods and per-user pinned/archive preferences.
+- Stories, community create/join and channel create/follow flows.
+- Privacy settings, block/report actions, per-user pinned/archive preferences and configurable disappearing-message TTL.
 - Firebase Messaging device registration service.
 - WebRTC audio/video peer client, Firestore signaling and call screen. STUN is configured as a basic default.
 
@@ -29,5 +29,6 @@ Android-first Flutter client with a custom blue/purple interface and five primar
 - Upload endpoint signs a maximum declared size but actual object byte size needs server-side verification for a hardened production deployment.
 - Private media downloads are authorized against conversation membership and use short-lived signed URLs.
 - The current UI includes some preview-only call/profile decoration. Voice/video, direct messages and file transfer require real Firebase and B2 environment setup.
+- Firestore TTL cleanup is asynchronous and may occur after the configured expiry time; do not treat it as an exact-time secure erase.
 - No library / media library feature is included.
 - Never put Firebase Admin credentials or B2 application keys in Flutter, the web browser, or Git.
