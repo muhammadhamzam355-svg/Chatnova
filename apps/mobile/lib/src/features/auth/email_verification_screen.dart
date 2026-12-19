@@ -15,6 +15,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       final user = FirebaseAuth.instance.currentUser;
       await user?.reload();
       final refreshed = FirebaseAuth.instance.currentUser;
+      await refreshed?.getIdToken(true);
       if (refreshed?.emailVerified == true) {
         if (mounted) context.go('/username');
       } else {
@@ -48,7 +49,10 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
           SizedBox(width: double.infinity, child: FilledButton(
             onPressed: busy ? null : check, child: Text(busy ? 'Checking…' : 'I have verified'))),
           TextButton(onPressed: resend, child: const Text('Resend email')),
-          TextButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('Sign out')),
+          TextButton(onPressed: () async {
+            await FirebaseAuth.instance.signOut();
+            if (context.mounted) context.go('/');
+          }, child: const Text('Sign out')),
         ],
       )),
     )),
