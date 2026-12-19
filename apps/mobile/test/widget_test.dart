@@ -16,6 +16,10 @@ void main() {
     test('rejects names longer than twenty characters', () {
       expect(UsernamePolicy.isValid(List.filled(21, 'a').join()), isFalse);
     });
+    test('rejects embedded username markers', () {
+      expect(UsernamePolicy.isValid('ham@za'), isFalse);
+      expect(UsernamePolicy.isValid('@@hamza'), isFalse);
+    });
     test('rejects spaces and punctuation', () {
       expect(UsernamePolicy.isValid('hamza khan'), isFalse);
       expect(UsernamePolicy.isValid('hamza!'), isFalse);
