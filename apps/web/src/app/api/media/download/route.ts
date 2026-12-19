@@ -7,6 +7,7 @@ export const runtime='nodejs';
 export async function GET(request:Request){
  try{
   const token=await verifyBearer(request);
+  if(token.email_verified!==true)return NextResponse.json({error:'Verified account required'},{status:403});
   const url=new URL(request.url),conversationId=url.searchParams.get('conversationId'),messageId=url.searchParams.get('messageId');
   if(!conversationId||!messageId)return NextResponse.json({error:'Missing message reference'},{status:400});
   const db=adminDb(),conversation=await db.collection('conversations').doc(conversationId).get();
