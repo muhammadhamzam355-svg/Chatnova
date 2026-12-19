@@ -45,7 +45,27 @@ class _RouteTo extends StatelessWidget {
 class _Loading extends StatelessWidget {
   const _Loading();
   @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => Scaffold(
+    body: Container(
+      decoration: const BoxDecoration(gradient: LinearGradient(
+        begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: [Color(0xFFF4F7FF), Color(0xFFEDEBFF), Color(0xFFF9F8FF)],
+      )),
+      child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 88, height: 88, decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF169FF4), Color(0xFF6545E8)]),
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [BoxShadow(color: Color(0x336045EC), blurRadius: 26, offset: Offset(0, 12))],
+        ), child: const Icon(Icons.forum_rounded, color: Colors.white, size: 46)),
+        const SizedBox(height: 18),
+        const Text('ChatNova', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: -1.2)),
+        const SizedBox(height: 8),
+        const Text('Connect • Chat • Share • Belong', style: TextStyle(fontSize: 12, color: Color(0xFF77788D))),
+        const SizedBox(height: 28),
+        const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF6048EC))),
+      ])),
+    ),
+  );
 }
 
 class _Problem extends StatelessWidget {
