@@ -20,10 +20,12 @@ ChatNova is an Android-first messaging and social app with a companion Next.js w
 Read [Mobile setup](apps/mobile/README.md) and [Web setup](apps/web/README.md). Firebase project files, OAuth configuration, B2 credentials, admin allow-list and deployment URLs are environment-specific and must be supplied by the project owner.
 
 ## Important current limitations
-- Firebase Auth setup and OAuth verification are not completed in this repository pass.
-- Flutter analyzer, web analyzer and real device/backend tests were explicitly skipped as requested. The GitHub Flutter quality workflow is manual-only and has not been run.
+- Firebase Auth setup, Google OAuth client configuration and project-specific credentials must still be supplied by the owner.
+- GitHub Actions runs Flutter formatting, analysis, unit tests and an Android debug build on relevant pushes. Web CI runs TypeScript checks and a Next.js production build. These checks do not replace Firebase Emulator rules tests, live backend integration tests or physical-device testing.
 - Reliable WebRTC calling requires a secured TURN relay; STUN-only calling will not work on every carrier/NAT.
 - Group management, rich media types, channels, disappearing messages, moderation operations and account deletion need additional end-to-end hardening before public release.
+- The local demo account (`unknown@gmail.com` / `freeaccount`) is a debug-only UI preview and does not create a Firebase account or send real messages.
+- Uploaded media is delivered through short-lived signed download URLs; do not configure a public bucket for private user attachments.
 - No in-app media library is included.
 - Do not describe this repository as production-ready until Firebase/B2 setup, security review, analyzer/build checks and real-device tests pass.
 
