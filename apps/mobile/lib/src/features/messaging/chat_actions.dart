@@ -42,7 +42,6 @@ class ChatActions {
   }
 
   Stream<QuerySnapshot<Map<String, dynamic>>> watchTyping(String conversationId) {
-    _uid;
     return _conversation(conversationId)
         .collection('typing')
         .where('isTyping', isEqualTo: true)
