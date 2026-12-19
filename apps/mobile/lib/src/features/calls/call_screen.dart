@@ -26,7 +26,7 @@ class CallScreen extends StatefulWidget {
   State<CallScreen> createState() => _CallScreenState();
 }
 
-class _CallScreenState extends State<CallScreen> {
+class _CallScreenState extends State<CallScreen> with WidgetsBindingObserver {
   late final WebRtcCallClient _client;
   late final CallSessionController _session;
 
@@ -35,12 +35,14 @@ class _CallScreenState extends State<CallScreen> {
   bool _speaker = true;
   bool _ready = false;
   bool _remoteEnded = false;
+  bool _cameraPausedForLifecycle = false;
   CallConnectionPhase _phase = CallConnectionPhase.preparing;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _client = WebRtcCallClient();
     _session = CallSessionController(
       signaling: CallSignalingRepository(),
@@ -56,6 +58,23 @@ class _CallScreenState extends State<CallScreen> {
       if (mounted) setState(() {});
     };
     _begin();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_client.isInitialized || !widget.video) return;
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      if (_camera) {
+        _cameraPausedForLifecycle = true;
+        _client.setCameraEnabled(false);
+      }
+    } else if (state == AppLifecycleState.resumed &&
+        _cameraPausedForLifecycle) {
+      _cameraPausedForLifecycle = false;
+      if (_camera) _client.setCameraEnabled(true);
+    }
   }
 
   Future<void> _begin() async {
@@ -96,6 +115,7 @@ class _CallScreenState extends State<CallScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _session.dispose();
     super.dispose();
   }
