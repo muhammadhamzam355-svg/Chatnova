@@ -29,6 +29,15 @@ class CallSignalingRepository {
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> watchCall(String callId) => _calls.doc(callId).snapshots();
 
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchIncoming() => _calls
+      .where('recipientId', isEqualTo: _uid)
+      .where('status', isEqualTo: 'ringing')
+      .orderBy('createdAt', descending: true).snapshots();
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchRecentCalls() => _calls
+      .where('participants', arrayContains: _uid)
+      .orderBy('createdAt', descending: true).limit(50).snapshots();
+
   Future<void> setOffer(String callId, Map<String, dynamic> offer) async {
     await _calls.doc(callId).update({'offer': offer, 'updatedAt': FieldValue.serverTimestamp()});
   }
