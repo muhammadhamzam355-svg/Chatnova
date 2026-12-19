@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../notifications/push_notification_service.dart';
 
 class ChatActions {
   ChatActions({FirebaseFirestore? firestore, FirebaseAuth? auth})
@@ -99,6 +100,17 @@ class ChatActions {
       'lastSenderId': uid,
     });
     await batch.commit();
+    const apiBase = String.fromEnvironment('CHATNOVA_API_BASE_URL');
+    if (apiBase.isNotEmpty) {
+      try {
+        await PushNotificationService(apiBaseUrl: apiBase).notifyMessage(
+          conversationId: conversationId,
+          messageId: message.id,
+        );
+      } catch (_) {
+        // The message is already persisted; notification delivery is best effort.
+      }
+    }
   }
 
   Future<void> setPinned(String conversationId, bool pinned) async {

@@ -22,38 +22,55 @@ export async function POST(request: Request) {
     }
 
     const recipient = data.recipientId as string;
+    const participants = data.participants as string[] | undefined;
+    if (
+      typeof recipient !== 'string' ||
+      !Array.isArray(participants) ||
+      !participants.includes(token.uid) ||
+      !participants.includes(recipient) ||
+      !['audio', 'video'].includes(String(data.kind))
+    ) {
+      return NextResponse.json({ error: 'Invalid call participants' }, { status: 400 });
+    }
     const devices = await db.collection('users').doc(recipient).collection('devices').get();
     const registrations = devices.docs.map((doc) => ({ token: doc.id, ref: doc.ref }));
     if (registrations.length === 0) return NextResponse.json({ sent: 0, failed: 0 });
-
-    const result = await getMessaging(adminAuth().app).sendEachForMulticast({
-      tokens: registrations.map((item) => item.token),
-      notification: {
-        title: 'Incoming ChatNova call',
-        body: data.kind === 'video' ? 'Incoming video call' : 'Incoming voice call',
-      },
-      data: { callId: body.callId, callerId: token.uid, kind: String(data.kind ?? 'audio') },
-      android: { priority: 'high', notification: { channelId: 'chat_calls', priority: 'max' } },
-    });
 
     const staleCodes = new Set([
       'messaging/registration-token-not-registered',
       'messaging/invalid-registration-token',
     ]);
-    const staleRefs = result.responses.flatMap((item, index) =>
-      !item.success && item.error && staleCodes.has(item.error.code)
-        ? [registrations[index]!.ref]
-        : [],
-    );
+    let sent = 0;
+    let failed = 0;
+    const staleRefs = [];
+    const messaging = getMessaging(adminAuth().app);
+    for (let offset = 0; offset < registrations.length; offset += 500) {
+      const chunk = registrations.slice(offset, offset + 500);
+      const result = await messaging.sendEachForMulticast({
+        tokens: chunk.map((item) => item.token),
+        notification: {
+          title: 'Incoming ChatNova call',
+          body: data.kind === 'video' ? 'Incoming video call' : 'Incoming voice call',
+        },
+        data: { callId: body.callId, callerId: token.uid, kind: String(data.kind) },
+        android: { priority: 'high', notification: { channelId: 'chat_calls', priority: 'max' } },
+      });
+      sent += result.successCount;
+      failed += result.failureCount;
+      result.responses.forEach((item, index) => {
+        if (!item.success && item.error && staleCodes.has(item.error.code)) {
+          staleRefs.push(chunk[index]!.ref);
+        }
+      });
+    }
     if (staleRefs.length > 0) {
       const batch = db.batch();
       for (const ref of staleRefs) batch.delete(ref);
       await batch.commit();
     }
-
     return NextResponse.json({
-      sent: result.successCount,
-      failed: result.failureCount,
+      sent,
+      failed,
       staleDevicesRemoved: staleRefs.length,
     });
   } catch (error) {
