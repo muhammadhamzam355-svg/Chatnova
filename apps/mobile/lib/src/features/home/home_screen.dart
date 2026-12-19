@@ -159,7 +159,7 @@ class _LiveConversationTile extends StatelessWidget {
           subtitle: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
           trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-            ConversationScreen(name: name, initials: initial, color: AppTheme.brand, conversationId: id))),
+            ConversationScreen(name: name, initials: initial, color: AppTheme.brand, conversationId: id, peerUid: other))),
         );
       },
     );
