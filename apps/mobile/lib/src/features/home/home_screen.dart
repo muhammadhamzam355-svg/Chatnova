@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../messaging/conversation_screen.dart';
 import '../messaging/chat_repository.dart';
+import '../messaging/chat_actions.dart';
 import '../messaging/people_search_screen.dart';
 import '../messaging/create_group_screen.dart';
 import '../profile/profile_screen.dart';
@@ -205,7 +206,25 @@ class _LiveConversationTile extends StatelessWidget {
             child: Text(initial, style: const TextStyle(color: AppTheme.brand, fontWeight: FontWeight.w800))),
           title: Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           subtitle: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppTheme.muted, fontSize: 11)),
-          trailing: const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
+          trailing: PopupMenuButton<String>(
+            icon: const Icon(Icons.more_horiz_rounded, color: AppTheme.muted),
+            onSelected: (action) async {
+              try {
+                if (action == 'pin') await ChatActions().setPinned(id, true);
+                if (action == 'unpin') await ChatActions().setPinned(id, false);
+                if (action == 'archive') await ChatActions().setArchived(id, true);
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(action == 'archive' ? 'Chat archived.' : action == 'pin' ? 'Chat pinned.' : 'Chat unpinned.')));
+              } catch (_) {
+                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chat action failed.')));
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'pin', child: Text('Pin chat')),
+              PopupMenuItem(value: 'unpin', child: Text('Unpin chat')),
+              PopupMenuItem(value: 'archive', child: Text('Archive chat')),
+            ],
+          ),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
             ConversationScreen(name: name, initials: initial, color: AppTheme.brand, conversationId: id, peerUid: data['type'] == 'direct' ? other : null))),
         );
