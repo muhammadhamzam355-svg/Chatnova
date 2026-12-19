@@ -12,6 +12,7 @@ import '../calls/call_signaling_repository.dart';
 import '../calls/call_screen.dart';
 import '../social/social_repository.dart';
 import '../social/channel_repository.dart';
+import '../notifications/notification_settings_screen.dart';
 
 const _people = <_Person>[
   _Person('Ayesha Khan', 'Typing...', '2:14 PM', 'AK', Color(0xFFF1A4B7), 2, true),
@@ -383,7 +384,7 @@ class _ProfilePage extends StatelessWidget {
       const SizedBox(height: 10),
       _ActionTile(icon: Icons.person_outline_rounded, title: 'Profile details', subtitle: 'Name, photo and about', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()))),
       _ActionTile(icon: Icons.lock_outline_rounded, title: 'Privacy & Security', subtitle: 'Last seen, blocked contacts, read receipts', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivacySettingsScreen()))),
-      _ActionTile(icon: Icons.notifications_none_rounded, title: 'Notifications', subtitle: 'Messages, groups and calls', onTap: () {}),
+      _ActionTile(icon: Icons.notifications_none_rounded, title: 'Notifications', subtitle: 'Messages, groups and calls', onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationSettingsScreen()))),
       _ActionTile(icon: Icons.storage_outlined, title: 'Storage & Data', subtitle: 'Network usage and downloads', onTap: () {}),
       _ActionTile(icon: Icons.palette_outlined, title: 'Appearance', subtitle: 'Light and dark theme', onTap: () {
         AppTheme.mode.value = Theme.of(context).brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark;
