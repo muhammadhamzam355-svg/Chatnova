@@ -75,7 +75,10 @@ service cloud.firestore {
           && request.resource.data.conversationId == conversationId
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 10000
-          && request.resource.data.kind in ['text','image','video','audio','document','location','contact','system'];
+          && request.resource.data.kind in ['text','image','video','audio','document','location','contact','system']
+          && (request.resource.data.kind == 'text'
+            || (request.resource.data.storageKey is string
+              && request.resource.data.storageKey.matches('^users/' + request.auth.uid + '/uploads/.*')));
         allow update: if isMember(conversationId)
           && ((resource.data.senderId == request.auth.uid
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','edited','editedAt','deleted','deletedAt']))
