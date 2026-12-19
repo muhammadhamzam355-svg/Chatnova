@@ -22,13 +22,18 @@ class ChatActions {
   }) async {
     const kinds={'image','video','audio','document'};
     if(!kinds.contains(kind))throw ArgumentError('Unsupported attachment type.');
-    final uid=_uid,conversation=_conversation(conversationId),message=conversation.collection('messages').doc();
+    final uid=_uid,conversation=_conversation(conversationId);
+    final conversationSnapshot=await conversation.get();
+    final seconds=conversationSnapshot.data()?['disappearingAfterSeconds'] as int?;
+    final expiresAt=seconds!=null&&seconds>0?Timestamp.fromDate(DateTime.now().add(Duration(seconds:seconds))):null;
+    final message=conversation.collection('messages').doc();
     final batch=_db.batch();
     batch.set(message,{
       'conversationId':conversationId,'senderId':uid,'text':caption.trim(),
       'kind':kind,'storageKey':storageKey,'mediaUrl':publicUrl,
       'createdAt':FieldValue.serverTimestamp(),'readBy':[uid],'deliveredTo':[],
       'edited':false,'deleted':false,
+      if(expiresAt!=null)'expiresAt':expiresAt,
     });
     batch.update(conversation,{
       'lastMessage':caption.trim().isEmpty?'$kind attachment':caption.trim(),
