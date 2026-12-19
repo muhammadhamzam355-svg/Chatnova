@@ -15,23 +15,6 @@ import '../social/social_repository.dart';
 import '../social/channel_repository.dart';
 import '../notifications/notification_settings_screen.dart';
 
-const _people = <_Person>[
-  _Person('Ayesha Khan', 'Typing...', '2:14 PM', 'AK', Color(0xFFF1A4B7), 2, true),
-  _Person('Friends Group', 'Nice! 😂', '1:50 PM', 'FG', Color(0xFF39B99A), 24, false),
-  _Person('Tech Lovers', 'New update is amazing!', '1:32 PM', 'TL', Color(0xFF2877D8), 8, false),
-  _Person('Family ❤️', 'Okay beta 💕', '12:45 PM', 'FM', Color(0xFFD98B54), 0, false),
-  _Person('Ali Raza', 'Voice note', '12:20 PM', 'AR', Color(0xFF8D7BE8), 0, false),
-  _Person('Study Group', 'Great 👍', '11:50 AM', 'SG', Color(0xFF238D70), 3, false),
-];
-
-class _Person {
-  final String name, message, time, initials;
-  final Color color;
-  final int unread;
-  final bool typing;
-  const _Person(this.name, this.message, this.time, this.initials, this.color, this.unread, this.typing);
-}
-
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -233,34 +216,6 @@ class _LiveConversationTile extends StatelessWidget {
   }
 }
 
-class _ChatTile extends StatelessWidget {
-  final _Person person;
-  const _ChatTile({required this.person});
-  @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(18),
-    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ConversationScreen(name: person.name, initials: person.initials, color: person.color))),
-    child: Padding(padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 3), child: Row(children: [
-      _Avatar(initials: person.initials, color: person.color, size: 49, online: person.name == 'Ayesha Khan'),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(person.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 5),
-        Text(person.typing ? 'Typing…' : person.message, maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontSize: 12, color: person.typing ? AppTheme.brand : AppTheme.muted, fontWeight: person.typing ? FontWeight.w700 : FontWeight.w400)),
-      ])),
-      const SizedBox(width: 8),
-      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text(person.time, style: const TextStyle(fontSize: 10, color: AppTheme.muted)),
-        const SizedBox(height: 7),
-        if (person.unread > 0) Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-          decoration: const BoxDecoration(color: AppTheme.brand, shape: BoxShape.circle),
-          child: Text('${person.unread}', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800))),
-      ]),
-    ])),
-  );
-}
-
 class _UpdatesPage extends StatelessWidget {
   const _UpdatesPage();
   @override
@@ -451,68 +406,6 @@ class _SectionHeading extends StatelessWidget {
     Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: -.3))),
     if (trailing != null) Text(trailing!, style: const TextStyle(color: AppTheme.brand, fontSize: 11, fontWeight: FontWeight.w800)),
   ]);
-}
-
-class _StoryAvatar extends StatelessWidget {
-  final String name, initials;
-  final Color color;
-  final bool own;
-  const _StoryAvatar({required this.name, required this.initials, required this.color, this.own = false});
-  @override
-  Widget build(BuildContext context) => SizedBox(width: 76, child: Column(children: [
-    Container(padding: const EdgeInsets.all(3), decoration: BoxDecoration(shape: BoxShape.circle,
-      border: Border.all(color: own ? Colors.transparent : AppTheme.brand, width: 2.2)),
-      child: _Avatar(initials: initials, color: color, size: 53)),
-    const SizedBox(height: 7),
-    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
-  ]));
-}
-
-class _UpdateCard extends StatelessWidget {
-  final String name, time, initials, caption;
-  final Color color;
-  const _UpdateCard({required this.name, required this.time, required this.initials, required this.color, required this.caption});
-  @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Row(children: [_Avatar(initials: initials, color: color, size: 39), const SizedBox(width: 10),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)), Text(time, style: const TextStyle(color: AppTheme.muted, fontSize: 10))])),
-      const Icon(Icons.more_horiz_rounded, color: AppTheme.muted),
-    ]),
-    const SizedBox(height: 16),
-    Container(height: 150, width: double.infinity, alignment: Alignment.center,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), gradient: LinearGradient(colors: [color.withValues(alpha: .18), AppTheme.brand.withValues(alpha: .10)])),
-      child: Icon(Icons.photo_outlined, size: 46, color: color)),
-    const SizedBox(height: 10),
-    Text(caption, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-  ])));
-}
-
-class _CommunityTile extends StatelessWidget {
-  final IconData icon;
-  final String name, detail;
-  final Color color;
-  const _CommunityTile({required this.icon, required this.name, required this.detail, required this.color});
-  @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [
-    Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(16)), child: Icon(icon, color: color)),
-    const SizedBox(width: 12),
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)), Text(detail, style: const TextStyle(color: AppTheme.muted, fontSize: 11))])),
-    const Icon(Icons.chevron_right_rounded, color: AppTheme.muted),
-  ]));
-}
-
-class _CallTile extends StatelessWidget {
-  final String name, detail, initials;
-  final Color color;
-  final bool video;
-  const _CallTile({required this.name, required this.detail, required this.initials, required this.color, required this.video});
-  @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Row(children: [
-    _Avatar(initials: initials, color: color, size: 47),
-    const SizedBox(width: 12),
-    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)), Text(detail, style: const TextStyle(color: AppTheme.muted, fontSize: 11))])),
-    Icon(video ? Icons.videocam_outlined : Icons.call_outlined, color: AppTheme.brand),
-  ]));
 }
 
 class _ActionTile extends StatelessWidget {
