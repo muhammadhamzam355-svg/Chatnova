@@ -27,6 +27,7 @@ class CallSessionController {
   StreamSubscription? _callSubscription;
   StreamSubscription? _candidateSubscription;
   Timer? _ringTimeout;
+  Timer? _disconnectGrace;
   String? callId;
   bool _isCaller = false;
   bool _answerApplied = false;
@@ -148,10 +149,19 @@ class CallSessionController {
     switch (state) {
       case RTCIceConnectionState.RTCIceConnectionStateConnected:
       case RTCIceConnectionState.RTCIceConnectionStateCompleted:
+        _disconnectGrace?.cancel();
+        _disconnectGrace = null;
         _setPhase(CallConnectionPhase.connected);
         break;
       case RTCIceConnectionState.RTCIceConnectionStateDisconnected:
         _setPhase(CallConnectionPhase.reconnecting);
+        _disconnectGrace?.cancel();
+        _disconnectGrace = Timer(const Duration(seconds: 12), () {
+          if (callId != null && !_cleaningUp &&
+              _phaseIsReconnecting) {
+            unawaited(_endWithStatus('failed'));
+          }
+        });
         break;
       case RTCIceConnectionState.RTCIceConnectionStateFailed:
         _setPhase(CallConnectionPhase.failed);
@@ -201,6 +211,8 @@ class CallSessionController {
     _cleaningUp = true;
     _ringTimeout?.cancel();
     _ringTimeout = null;
+    _disconnectGrace?.cancel();
+    _disconnectGrace = null;
     await _callSubscription?.cancel();
     await _candidateSubscription?.cancel();
     _callSubscription = null;
@@ -217,7 +229,11 @@ class CallSessionController {
     }
   }
 
+  bool get _phaseIsReconnecting => _lastPhase == CallConnectionPhase.reconnecting;
+  CallConnectionPhase _lastPhase = CallConnectionPhase.preparing;
+
   void _setPhase(CallConnectionPhase phase) {
+    _lastPhase = phase;
     onPhaseChanged?.call(phase);
   }
 }
