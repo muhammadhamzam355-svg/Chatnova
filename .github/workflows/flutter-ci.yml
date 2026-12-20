@@ -29,11 +29,13 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: '3.29.3'
           cache: true
+      - name: Show pinned Android build toolchain
+        run: flutter --version
       - name: Resolve dependencies
         run: flutter pub get
       - name: Format Dart sources

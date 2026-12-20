@@ -8,14 +8,13 @@ subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
     project.evaluationDependsOn(":app")
 
-    // Configure Android library SDKs during the Android Components DSL
-    // finalization phase. afterEvaluate is too late: Flutter/Firebase plugins
-    // may already have read compileSdk while configuring their variants.
+    // Keep all Android library plugins aligned with the Flutter 3.29 toolchain.
+    // compileSdk 35 is supported by the pinned Android Gradle Plugin 8.7.x.
     project.plugins.withId("com.android.library") {
         def androidComponents = project.extensions.findByName("androidComponents")
         if (androidComponents != null) {
             androidComponents.finalizeDsl { androidExtension ->
-                androidExtension.compileSdk = 36
+                androidExtension.compileSdk = 35
             }
         }
     }
