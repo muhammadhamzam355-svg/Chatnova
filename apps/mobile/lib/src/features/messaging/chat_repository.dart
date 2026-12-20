@@ -15,6 +15,13 @@ class ChatRepository {
     return user.uid;
   }
   CollectionReference<Map<String, dynamic>> get _conversations => _db.collection('conversations');
+
+  Future<void> _requireMembership(String conversationId) async {
+    final snapshot = await _conversations.doc(conversationId).get();
+    if (!snapshot.exists) throw StateError('Conversation does not exist.');
+    final members = List<String>.from(snapshot.data()?['memberIds'] ?? const <String>[]);
+    if (!members.contains(_uid)) throw StateError('You are not a member of this conversation.');
+  }
   String directConversationId(String a, String b) {
     if (a == b) throw ArgumentError('A direct chat needs two different users.');
     final ids = [a, b]..sort();
@@ -54,6 +61,7 @@ class ChatRepository {
     final clean = text.trim();
     if (clean.isEmpty || clean.length > 10000) throw ArgumentError('Message must contain 1–10000 characters.');
     final uid = _uid;
+    await _requireMembership(conversationId);
     final conversation = _conversations.doc(conversationId);
     final conversationSnapshot = await conversation.get();
     final expirySeconds = conversationSnapshot.data()?['disappearingAfterSeconds'] as int?;
@@ -79,17 +87,35 @@ class ChatRepository {
     return message.id;
   }
   Future<void> markRead(String conversationId, String messageId) async {
-    await _conversations.doc(conversationId).collection('messages').doc(messageId)
-        .update({'readBy': FieldValue.arrayUnion([_uid])});
+    await _requireMembership(conversationId);
+    final ref = _conversations.doc(conversationId).collection('messages').doc(messageId);
+    await _db.runTransaction((tx) async {
+      final snapshot = await tx.get(ref);
+      if (snapshot.exists) tx.update(ref, {'readBy': FieldValue.arrayUnion([_uid])});
+    });
   }
   Future<void> editText(String conversationId, String messageId, String text) async {
     final clean = text.trim();
     if (clean.isEmpty || clean.length > 10000) throw ArgumentError('Invalid message text.');
-    await _conversations.doc(conversationId).collection('messages').doc(messageId)
-        .update({'text': clean, 'edited': true, 'editedAt': FieldValue.serverTimestamp()});
+    await _requireMembership(conversationId);
+    final ref = _conversations.doc(conversationId).collection('messages').doc(messageId);
+    await _db.runTransaction((tx) async {
+      final snapshot = await tx.get(ref);
+      if (!snapshot.exists || snapshot.data()?['senderId'] != _uid || snapshot.data()?['deleted'] == true) {
+        throw StateError('Only the message author can edit this message.');
+      }
+      tx.update(ref, {'text': clean, 'edited': true, 'editedAt': FieldValue.serverTimestamp()});
+    });
   }
   Future<void> deleteForEveryone(String conversationId, String messageId) async {
-    await _conversations.doc(conversationId).collection('messages').doc(messageId)
-        .update({'text': '', 'deleted': true, 'deletedAt': FieldValue.serverTimestamp()});
+    await _requireMembership(conversationId);
+    final ref = _conversations.doc(conversationId).collection('messages').doc(messageId);
+    await _db.runTransaction((tx) async {
+      final snapshot = await tx.get(ref);
+      if (!snapshot.exists || snapshot.data()?['senderId'] != _uid) {
+        throw StateError('Only the message author can delete this message.');
+      }
+      tx.update(ref, {'text': '', 'deleted': true, 'deletedAt': FieldValue.serverTimestamp()});
+    });
   }
 }
